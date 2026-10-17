@@ -1,0 +1,25 @@
+# Evolution du kit
+
+## 0.2 (2026-10-17)
+Enseignements de Beast v0.5 (Falcon, STE 4 Mo, STE 1 Mo sur disquettes) :
+- squelette : `ikbd.i` releve les commandes a chaque VBL (`commandes_lire`, `commandes_instant`, `cmd_vbl` dans la
+  file VBL du TOS, `cmd_releve`), `lire_pad` sous interruptions masquees ; `demo.s` s'en sert ; `keytest.sh` ne
+  bloque plus quand Hatari a fini avant l'appui (ecriture dans la FIFO bornee) ; teste dans un projet cree
+  (Falcon RGB, VGA, TT ; fleche droite contre touche temoin) ;
+- `FRAMEWORK.md` : commandes a chaque VBL (mesure 4/8 -> 8/8), decompression sur place (`ecart + flux`), ecrans
+  noirs pendant les chargements, images retournees au dessin, pieges Hatari/TOS (TOS 1.62 + `--auto` + chemin long,
+  moyenne resolution, debogueur, `--fastfdc`, references de comparaison propres) et zsh ; nouvelles sections 14
+  (cible STE, AGT), 15 (version disquettes), 16 (plusieurs versions, depots freres, unifdef) ;
+- module `disquettes/` (de beast-ste-1m) : images `.ST`, PRG auto-decompactant, changement de support force,
+  demande de disquette ;
+- skill et README : cibles STE et disquettes.
+
+## 0.1 (2026-10-11)
+Premiere version, extraite de Shadow of the Beast v0.3 :
+- methode (`FRAMEWORK.md`) ;
+- squelette : `falcon.i` (fenetre parametrable : `FEN_X0`, `FEN_LARG`, `FEN_H`), `ikbd.i`
+  (+ `JOY_*`, `TOUCHE_ESPACE`), `lzb.i` (nouveau : `lzb_charger`, d'un coup), `demo.s` (nouveau),
+  scripts generalises (`fige.sh`, `kit-test.sh`, `memtrace.sh`, `bench.sh`, `amiga.sh`) ;
+- modules a adapter : son Paula/DSP + TT, paquets par tableau et versions decalees, analyse Amiga,
+  docs de Beast en exemple ;
+- skill Claude Code `atari-port`.

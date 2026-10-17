@@ -1,0 +1,15 @@
+# outils et emulation (reconstruits par scripts/setup-tools.sh)
+tools/
+emu/rom/
+emu/hd/*.PRG
+emu/hd/*.DAT
+build/
+shots/
+kit-test/
+.DS_Store
+# jeu original et ressources extraites : protege par copyright, jamais versionne
+orig/
+assets/extracted/
+assets/etat/
+emu/amiga/
+docs/disasm/
