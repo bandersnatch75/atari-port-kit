@@ -51,6 +51,8 @@ main:
 	add.l	#ZONE/2,d0
 	move.l	d0,z_rap2
 .sans:
+	lea	texte,a0		; (a0 detruit par Mxalloc : le TOS 4.04 d'un vrai Falcon y laisse une
+					;  adresse de la ROM -> erreur de bus en ecrivant le texte, 2026-10-24)
 	lea	t_titre,a1		; en-tete : processeur, memoire rapide, moniteur
 	bsr	ecrire
 	moveq	#0,d0
@@ -101,7 +103,8 @@ main:
 	bsr	serie
 	move.l	txt,a0
 	bra.s	.fin
-.mem:	lea	t_memoire,a1
+.mem:	lea	texte,a0		; (a0 detruit par Mxalloc)
+	lea	t_memoire,a1
 	bsr	ecrire
 .fin:	clr.b	(a0)
 	move.l	#texte,exit_msg
