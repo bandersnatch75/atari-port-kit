@@ -40,6 +40,7 @@ Prepare par `scripts/kit-test.sh` dans `kit-test/` (a copier dans un meme dossie
 | B1 | Ecran 320x200, 256 couleurs | jeu | image stable, bords noirs hors fenetre, pas de dechirure | - |
 | B2 | Couleurs | comparer aux captures de Hatari | memes teintes | - |
 | B3 | Television | si possible | image entiere visible (surbalayage) | - |
+| B4 | Frequence a 50 Hz, bureau en NTSC | TOS 4.04 d'origine (CT60 desactivee), bureau en NTSC (60 Hz) ; lancer le jeu, lire la frequence dans le menu du moniteur ; chronometrer une sequence (musique) | 50 Hz dans le menu ; meme duree qu'en PAL et que sous Hatari (`mode_pal` : VsetMode apres VsetScreen ; sinon `mesure_vbl` met `vbl_60`). Sur beast-falcon, sans le correctif : 60 Hz, jeu et musique 20 % trop rapides | - |
 
 ## C. Video, VGA (60 Hz)
 

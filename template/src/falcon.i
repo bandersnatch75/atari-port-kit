@@ -123,6 +123,9 @@ start:
 	move.w	#5,-(sp)
 	trap	#14
 	lea	14(sp),sp
+	move.w	mode_videl,d0
+	bsr	mode_pal
+	bsr	mesure_vbl
 
 .main:	move.l	screen,a6
 	bsr	main
@@ -525,6 +528,56 @@ vider_caches:
 .f:	move.l	(sp)+,d0
 	rts
 
+; d0.w = mode deja mis par VsetScreen(.., 3, mode) -> VsetMode(mode) (Falcon). Le TOS 4.04 d'origine
+; garde dans VsetScreen le bit PAL du bureau (bureau en NTSC : mode lu $0003 apres VsetScreen($23),
+; 60 Hz) ; VsetMode le respecte (VBLTEST de beast-falcon, 2026-10-23 : 50 Hz). Detruit d0-d2/a0-a2 (XBIOS).
+mode_pal:
+	move.w	d0,-(sp)
+	move.w	#88,-(sp)
+	trap	#14
+	addq.l	#4,sp
+	rts
+
+; Frequence reelle de la VBL apres le premier changement de mode (Falcon en RGB/TV ; en VGA,
+; vbl_60 deja mis) : le TOS 4.04 d'un vrai Falcon peut donner 60 Hz malgre le bit PAL (beast-falcon,
+; 2026-10-23) ; logique et musique a 60 ticks par seconde. 25 VBL comptees sur le Timer C (200 Hz :
+; 100 a 50 Hz, 83 a 60 Hz) : a 60 Hz, vbl_60 = 1, comme en VGA (horloge50, vsync). ~0,5 s au
+; lancement. -DVBL_60 : (test) vbl_60 impose ; -DSANS_MESURE_VBL : sans.
+mesure_vbl:
+	ifd	SANS_MESURE_VBL		; (test : comportement d'avant)
+	rts
+	endif
+	ifd	VBL_60
+	move.w	#1,vbl_60
+	endif
+	ifd	TEST_MESURE_VBL		; (test en VGA sous Hatari : la mesure doit retrouver le 60 Hz)
+	clr.w	vbl_60
+	endif
+	tst.w	vbl_60
+	bne.s	.f
+	movem.l	d0-d1,-(sp)
+	move.l	$462.w,d0
+.a:	cmp.l	$462.w,d0		; debut d'une VBL
+	beq.s	.a
+	move.l	$4ba.w,d1
+	move.l	$462.w,d0
+	add.l	#25,d0
+.b:	cmp.l	$462.w,d0
+	bhi.s	.b
+	move.l	$4ba.w,d0
+	sub.l	d1,d0
+	move.l	d0,vbl_mesure
+	cmp.l	#92,d0
+	bhs.s	.r
+	move.w	#1,vbl_60
+.r:
+	ifd	TEST_MESURE_VBL		; (resultat en $3e0 : mesure.l, vbl_60.w ; scripts/memtrace.sh)
+	move.l	vbl_mesure,$3e0.w
+	move.w	vbl_60,$3e4.w
+	endif
+	movem.l	(sp)+,d0-d1
+.f:	rts
+
 ; Attendre la VBL (Vsync). En VGA (60 Hz) : une VBL de plus si aucun tick de 50 Hz (horloge50)
 ; ne s'est ecoule depuis le retour precedent : 50 retours par seconde, toujours a une VBL (les
 ; boucles qui comptent les vsync gardent leur duree ; une VBL sur 6 est sautee).
@@ -603,6 +656,7 @@ vga_marge:	ds.l	1		; octets affiches avant l'ecran (VGA : image centree), sinon 
 old_mode:	ds.w	1
 mode_videl:	ds.w	1		; mode du programme (VSETMODE_MODE adapte au moniteur)
 moniteur_vga:	ds.w	1		; 1 : moniteur VGA (mon_type = 2)
+vbl_mesure:	ds.l	1		; Timer C (200 Hz) pendant 25 VBL au lancement (mesure_vbl ; 0 en VGA)
 vbl_60:		ds.w	1		; 1 : VBL a ~60 Hz (VGA, TT) : horloge50 sur le Timer C
 machine_tt:	ds.w	1		; 1 : TT (cookie _MCH)
 mx_mode:	ds.w	1		; mode de Mxalloc d'alloc_stram (0, sauf alloc_marge_tt)

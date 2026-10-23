@@ -83,6 +83,7 @@ main:
 	bsr	serie
 	move.w	#$24,d0			; ecran 16 bits (true color)
 	bsr	mode_ecran
+	move.w	d0,-(sp)		; (mode, pour mode_pal)
 	move.w	d0,-(sp)		; VsetScreen(-1, -1, 3, mode)
 	move.w	#3,-(sp)
 	move.l	#-1,-(sp)
@@ -90,6 +91,8 @@ main:
 	move.w	#5,-(sp)
 	trap	#14
 	lea	14(sp),sp
+	move.w	(sp)+,d0		; VsetMode : le bit PAL (falcon.i)
+	bsr	mode_pal
 	move.l	txt,a0
 	lea	t_16bits,a1
 	bsr	ecrire

@@ -183,6 +183,10 @@ le lecteur tourne tel quel (le Falcon a le YM2149).
 Le socle (`falcon.i`) les gere deja ; points a respecter dans le code du jeu :
 - **VGA** : modes ecrits pour RGB, convertis par `mode_ecran` ; ecrans alloues avec `vga_marge`
   (`alloc_marge`) ; logique sur `horloge50` (60 Hz -> 50 ticks/s) ; jamais compter les VBL.
+- **RGB a 50 Hz** : le TOS 4.04 d'origine d'un vrai Falcon dont le bureau est en NTSC garde son bit PAL
+  dans `VsetScreen(.., 3, mode)` (60 Hz : jeu et musique 20 % trop rapides ; Beast, 2026-10-23) :
+  `VsetMode(mode)` apres chaque `VsetScreen` qui change de mode (`mode_pal`), et `mesure_vbl` au
+  lancement en filet (`vbl_60` si la VBL reste a 60 Hz). Hatari ne le reproduit pas.
 - **TT** : meme executable ; dessiner dans des tampons `alloc_marge_tt` (memoire rapide),
   `show_screen` recopie la fenetre en TT basse ; palette via `adr_palette` ; ecrans larges
   (640 px) : un pixel sur deux ; pas de DSP (son par le 68030), pas de joypad.

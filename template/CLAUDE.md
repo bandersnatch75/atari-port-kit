@@ -65,7 +65,11 @@ francais.
 ## Moniteur VGA, TT030, CT60
 Socle commun (`falcon.i`, voir le kit) : le jeu est ecrit pour RGB/TV PAL 50 Hz, converti au
 lancement pour le VGA (`mode_ecran`, `vga_marge`, `horloge50` sur `$4ba`/4, `vsync` saute une VBL
-sur 6). TT : meme executable (cookie `_MCH`, `machine_tt`), dessin en 320x200 recopie en TT basse
+sur 6). Bureau en NTSC (vrai Falcon, TOS 4.04 d'origine) : `VsetScreen(.., 3, mode)` garde le bit PAL
+du bureau (60 Hz : logique et musique 20 % trop rapides) ; `mode_pal` (falcon.i : VsetMode apres
+chaque VsetScreen qui change de mode) remet le 50 Hz. Filet : `mesure_vbl` (au lancement) compte 25 VBL
+sur le Timer C et met `vbl_60` comme en VGA (`vbl_mesure` ; `-DVBL_60`, `-DSANS_MESURE_VBL`,
+`-DTEST_MESURE_VBL` : resultat en `$3e0`, `scripts/memtrace.sh` : 100 en RGB, ~84 en VGA). TT : meme executable (cookie `_MCH`, `machine_tt`), dessin en 320x200 recopie en TT basse
 (`tt_afficher`), palette via `adr_palette` (jamais `$ff9800` directement). CT60 : `vider_caches`,
 `cpusha dc` avant chaque changement d'ecran, pas d'instruction absente du 68060 (`mulu.l` 64 bits,
 `movep`...). Ne jamais donner au Videl l'adresse d'un tampon en memoire rapide (`fr_vers_st`).

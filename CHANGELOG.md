@@ -1,5 +1,11 @@
 # Evolution du kit
 
+## A venir
+- squelette : `falcon.i` force le 50 Hz en RGB (`mode_pal` : VsetMode apres le VsetScreen du demarrage ; bureau en
+  NTSC sur un vrai Falcon, TOS 4.04 : 60 Hz sinon) et mesure la VBL au lancement (`mesure_vbl`, `vbl_60` si 60 Hz ;
+  `-DVBL_60`, `-DSANS_MESURE_VBL`, `-DTEST_MESURE_VBL`) ; `bancmem.s` : `mode_pal` apres le passage en 16 bits ;
+  `FRAMEWORK.md` section 8, test B4 de `docs/tests-materiel.md` (de beast-falcon 28de99b, verifie sur un Falcon).
+
 ## 0.2 (2026-10-17)
 Enseignements de Beast v0.5 (Falcon, STE 4 Mo, STE 1 Mo sur disquettes) :
 - squelette : `ikbd.i` releve les commandes a chaque VBL (`commandes_lire`, `commandes_instant`, `cmd_vbl` dans la
