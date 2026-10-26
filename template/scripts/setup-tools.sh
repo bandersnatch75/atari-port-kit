@@ -1,5 +1,5 @@
 #!/bin/bash
-# Reinstalle les outils du projet : lhasa (brew), vasm + vlink (compiles dans tools/bin), EmuTOS.
+# Reinstalls the tools of the project: lhasa (brew), vasm + vlink (built into tools/bin), EmuTOS.
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 command -v lha >/dev/null || brew install lhasa
@@ -11,7 +11,7 @@ cd "$ROOT/tools/src"
 [ -x "$ROOT/tools/bin/vlink" ] || {
   curl -fsSL http://sun.hasenbraten.de/vlink/release/vlink.tar.gz | tar xz
   make -C vlink -j8 >/dev/null && cp vlink/vlink "$ROOT/tools/bin/"; }
-[ -x "$ROOT/tools/bin/a56" ] || {  # assembleur DSP56001 (Quinn Jensen), source et correctifs Debian
+[ -x "$ROOT/tools/bin/a56" ] || {  # DSP56001 assembler (Quinn Jensen), Debian source and patches
   command -v /opt/homebrew/opt/bison/bin/bison >/dev/null || brew install bison
   mkdir -p a56dl && cd a56dl
   D=https://deb.debian.org/debian/pool/main/a/a56
@@ -26,7 +26,7 @@ cd "$ROOT/tools/src"
   cd "$ROOT/emu/rom"
   curl -fsSL -o emutos.zip https://downloads.sourceforge.net/project/emutos/emutos/1.4/emutos-512k-1.4.zip
   unzip -o -q emutos.zip && cp emutos-512k-1.4/etos512fr.img emutos.img; }
-echo "Outils OK"
+echo "Tools OK"
 [ -x "$ROOT/tools/venv/bin/python" ] || {
   python3 -m venv "$ROOT/tools/venv" && "$ROOT/tools/venv/bin/pip" install -q capstone pillow numpy; }
-echo "venv Python OK"
+echo "Python venv OK"

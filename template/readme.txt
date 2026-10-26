@@ -1,10 +1,10 @@
 ==============================================================================
-              {{TITRE}} - Atari Falcon030 port
+              {{TITLE}} - Atari Falcon030 port
                                version 0.1
 ==============================================================================
 
-A personal, non-distributed port of {{TITRE}} ({{MACHINE_ORIGINE}}, {{EDITEUR}},
-{{ANNEE}}) to the Atari Falcon030. Developed and tested under the Hatari
+A personal, non-distributed port of {{TITLE}} ({{ORIGINAL_MACHINE}}, {{PUBLISHER}},
+{{YEAR}}) to the Atari Falcon030. Developed and tested under the Hatari
 emulator.
 
 
@@ -21,8 +21,8 @@ emulator.
   - memory: ;
   - also runs on: Atari TT030, Falcon with an accelerator card (CT60).
 
-Installation: copy {{JEU}}.PRG and the .DAT files into the same folder, then
-run {{JEU}}.PRG from the desktop.
+Installation: copy {{GAME}}.PRG and the .DAT files into the same folder, then
+run {{GAME}}.PRG from the desktop.
 
 
 ------------------------------------------------------------------------------
@@ -46,8 +46,8 @@ run {{JEU}}.PRG from the desktop.
 5. CREDITS
 ------------------------------------------------------------------------------
 
-{{TITRE}} ({{MACHINE_ORIGINE}}, {{ANNEE}})
-  Publisher ............. {{EDITEUR}}
+{{TITLE}} ({{ORIGINAL_MACHINE}}, {{YEAR}})
+  Publisher ............. {{PUBLISHER}}
   (developer, programming, graphics, music, cover art)
 
 All graphics, music, sounds, texts and game design are those of the

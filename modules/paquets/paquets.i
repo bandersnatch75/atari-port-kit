@@ -211,7 +211,7 @@ lecture_morceau:
 	move.l	lect_dest,a2
 	add.l	lect_entete+4,a2
 	move.l	#LZB_MORCEAU,d6
-	bsr	lzb_morceau
+	bsr	lzb_chunk
 	move.l	a0,lect_pos
 	move.l	a1,lect_sortie
 	cmp.l	a2,a1
@@ -290,7 +290,7 @@ lecture_morceau:
 ; Copies par mots longs (le 68030 accepte les adresses impaires ; sur place : l'ecart du
 ; compresseur garde 16 octets de marge) ; copie a la distance 1 (suite d'un meme octet, ex.
 ; versions decalees a zero) : remplissage. Detruit d0-d2/a3-a4.
-lzb_morceau:
+lzb_chunk:
 	move.l	a1,a3
 	add.l	d6,a3			; a3 = limite de la tranche
 	cmp.l	a2,a3

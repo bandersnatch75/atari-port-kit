@@ -1,14 +1,14 @@
 #!/bin/bash
-# Lance l'original Amiga (WHDLoad) dans FS-UAE, sans le Launcher (si le jeu d'origine est sur
-# Amiga). Disque de boot : emu/amiga/hd (copie de celui genere par le Launcher, avec WHDLoad et
-# le jeu installe) ; Kickstart : emu/amiga/kick31.rom. F12 > Save state : etats pour l'analyse
-# dynamique (tools-py d'amiga-analyse dans le kit : etat.py, amiga_screen.py).
+# Runs the Amiga original (WHDLoad) in FS-UAE, without the Launcher (if the original game is on
+# Amiga). Boot disk: emu/amiga/hd (copy of the one made by the Launcher, with WHDLoad and the
+# game installed); Kickstart: emu/amiga/kick31.rom. F12 > Save state: states for the dynamic
+# analysis (tools-py of amiga-analyse in the kit: etat.py, amiga_screen.py).
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 A="$ROOT/emu/amiga"
 CFG="$A/original.fs-uae"
 cat > "$CFG" <<CFG
 [fs-uae]
-amiga_model = ${AMIGA_MODELE:-A1200}
+amiga_model = ${AMIGA_MODEL:-A1200}
 kickstart_file = $A/kick31.rom
 hard_drive_0 = $A/hd
 CFG

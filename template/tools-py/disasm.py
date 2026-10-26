@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Desassembleur 68000 minimal pour binaires Amiga (format hunk) ou bruts.
+"""Minimal 68000 disassembler for Amiga binaries (hunk format) or raw ones.
 
-Usage :
-  disasm.py fichier [--raw] [--base ADR] [--start OFF] [--len N]
+Usage:
+  disasm.py file [--raw] [--base ADDR] [--start OFF] [--len N]
 
-Sans --raw, le fichier est lu comme un executable hunk (HUNK_HEADER $3f3)
-et le premier hunk de code est desassemble avec base 0.
+Without --raw, the file is read as a hunk executable (HUNK_HEADER $3f3)
+and the first code hunk is disassembled with base 0.
 """
 import argparse
 import struct
@@ -15,11 +15,11 @@ from capstone import Cs, CS_ARCH_M68K, CS_MODE_M68K_000
 
 
 def load_hunk(data):
-    """Retourne le contenu du premier HUNK_CODE d'un executable Amiga."""
+    """Returns the contents of the first HUNK_CODE of an Amiga executable."""
     if struct.unpack(">I", data[:4])[0] != 0x3F3:
-        raise ValueError("pas un executable hunk")
+        raise ValueError("not a hunk executable")
     pos = 4
-    while struct.unpack(">I", data[pos:pos + 4])[0]:  # noms de librairies residents
+    while struct.unpack(">I", data[pos:pos + 4])[0]:  # names of resident libraries
         pos += 4 + struct.unpack(">I", data[pos:pos + 4])[0] * 4
     pos += 4
     _, first, last = struct.unpack(">III", data[pos:pos + 12])
@@ -29,8 +29,8 @@ def load_hunk(data):
         if kind in (0x3E9, 0x3EA):  # HUNK_CODE / HUNK_DATA
             n = struct.unpack(">I", data[pos + 4:pos + 8])[0] * 4
             return data[pos + 8:pos + 8 + n]
-        raise ValueError(f"hunk inattendu ${kind:x}")
-    raise ValueError("aucun hunk de code")
+        raise ValueError(f"unexpected hunk ${kind:x}")
+    raise ValueError("no code hunk")
 
 
 def disasm(code, base, start, length, out=sys.stdout):
@@ -45,7 +45,7 @@ def disasm(code, base, start, length, out=sys.stdout):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("file")
-    ap.add_argument("--raw", action="store_true", help="fichier brut, pas un hunk")
+    ap.add_argument("--raw", action="store_true", help="raw file, not a hunk")
     ap.add_argument("--base", type=lambda s: int(s, 0), default=0)
     ap.add_argument("--start", type=lambda s: int(s, 0), default=0)
     ap.add_argument("--len", type=lambda s: int(s, 0), default=None)

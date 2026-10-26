@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Vue brute 1 bit/pixel d'un fichier, pour reperer visuellement sa structure.
+"""Raw 1 bit/pixel view of a file, to spot its structure visually.
 
-Usage : bitview.py fichier sortie.png [largeur_pixels=320] [hauteur_colonne=640]
-Les lignes sont reparties en colonnes de `hauteur_colonne` pour garder une image compacte.
+Usage: bitview.py file out.png [width_pixels=320] [column_height=640]
+The lines are spread over columns of `column_height` to keep the picture compact.
 """
 import sys
 

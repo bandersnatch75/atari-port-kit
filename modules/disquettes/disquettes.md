@@ -82,7 +82,7 @@ marais, partie).
   compresses (lus par lire_fichier ; 18 octets de plus en memoire) : 745 Ko sur 793.
 
 ## A faire / non verifie
-- Sur vraie machine : lecteur et vitesse reels, changement de disquette a la main (`docs/tests-materiel.md`).
+- Sur vraie machine : lecteur et vitesse reels, changement de disquette a la main (`docs/hardware-tests.md`).
 - Passage zone 9 -> zone 10 (CHJETS sur la 2, puis demande de la 3 sur cet ecran) : meme mecanisme que l'entree de
   l'arbre, pas teste a part.
 - Nettoyage des deux depots (ici : les parties 4 Mo ; dans beast-ste : les parties 1 Mo).

@@ -86,7 +86,7 @@ un tick sur deux, la ou l'original tire au hasard.)
 ## Outils
 - `tools/bin/a56` (assembleur DSP56001, source et correctifs Debian, `setup-tools.sh`),
   `tools-py/dsp.py` (`.a56` -> binaire pour `Dsp_ExecProg` + `<nom>_dsp.i`).
-- `scripts/son.sh PROG.PRG [VBL]` : enregistre le son (AVI de Hatari -> WAV, `avi_son.py`).
+- `scripts/sound.sh PROG.PRG [VBL]` : enregistre le son (AVI de Hatari -> WAV, `avi_sound.py`).
 - `SONPLAIN.PRG` / `SONPLAI0.PRG` : musique + un bruitage toutes les 2 s (voix separees / comme
   l'Amiga) ; `-DSANS_MUSIQUE=1` : bruitages seuls. `-DSON=0` : jeu sans le son.
 
@@ -95,7 +95,7 @@ un tick sur deux, la ou l'original tire au hasard.)
 Le TT n'a ni DSP ni matrice : son son DMA (comme le STE) lit en boucle un tampon de la ST-RAM,
 8 bits signes stereo, a 6258, 12517, 25033 ou 50066 Hz. Le lecteur original tourne comme sur le
 Falcon (`son_tick` : demandes, lecteur, 50 ticks par seconde ; la VBL du TT est a 60 Hz :
-`horloge50`). A chaque VBL, `tt_son_mixer` fait le travail du DSP :
+`clock50`). A chaque VBL, `tt_son_mixer` fait le travail du DSP :
 
 - position de lecture du DMA (`$ff8909`) ; trames manquantes jusqu'a `TT_AVANCE` (500 trames,
   40 ms) devant elle (si l'ecriture est en retard : repartir devant) ;

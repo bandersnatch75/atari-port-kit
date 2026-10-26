@@ -25,7 +25,7 @@
 | F : lune et dirigeables non dessines en foret dense (16-138 pixels perdus ; `-DCIEL_FORET=0`) | 53,7 | 47,9 |
 | G : `dessiner_fixe` (heros, energie) en boucle : son code tient dans le cache d'instructions | 54,6 | 48,8 |
 
-Chaque etape donne un rendu identique au pixel pres (scripts/fige.sh + tools-py/compare_png.py,
+Chaque etape donne un rendu identique au pixel pres (scripts/freeze.sh + tools-py/compare_png.py,
 plus 15 captures de combat comparees a la version d'avant les optimisations).
 Essais sans gain (annules) : mode de `dessiner_objet8` dans un registre (le dessin des objets
 est limite par ses acces memoire) ; marques par groupe (lune, energie) au lieu de lignes entieres pour B (le cout
@@ -50,7 +50,7 @@ le marquage des cases du premier plan).
 
 ## Outils
 - `scripts/bench50.sh` : mesure a 50 images/s (plaine et foret) ; `-DBENCH=2`.
-- `scripts/fige.sh [dossier]` : 12 captures de reference (`-DFIGE=n` : un tick par image puis
+- `scripts/freeze.sh [dossier]` : 12 captures de reference (`-DFIGE=n` : un tick par image puis
   image figee) ; `tools-py/compare_png.py ref autre` (comparaison en RVB : les index de couleur
   peuvent changer).
 
@@ -96,7 +96,7 @@ I : chaque objet (`dessiner_objet8`, `dessiner_fixe`, `dessiner_derriere`) ajout
 groupes a la ligne (`sales1/2`, a SALE octets de `derniers1/2`) ; `dessiner_fond` ne recopie que
 ces groupes (5 plans) si le decalage n'a pas change, sinon la ligne en 3 plans (fond3) plus les
 plans 3-4 des groupes salis. Le ciel n'invalide plus les lignes 14-69 en bloc.
-Rendu identique a chaque etape : `scripts/fige.sh` (54 captures : plaine, foret, zone 4, combat,
+Rendu identique a chaque etape : `scripts/freeze.sh` (54 captures : plaine, foret, zone 4, combat,
 plaine finale, arbre, zone 2, chateau, jetpack ; `SRC=dossier` pour la version de reference).
 Essai sans suite : periode horizontale des lignes du fond (2 lignes unies sur 200).
 Essai sans suite (2026-10-10) : objets derriere le premier plan non dessines la ou des tuiles
@@ -287,7 +287,7 @@ tirs ~0,5 ms.
 Total avant : 30,1 Mo (BEAST.PRG 1,5 ; .DAT 28,6, surtout les versions decalees precalculees).
 Les .DAT sont compresses par `build/lzb` (`tools-c/lzb.c`, appele par `pack.py`) : format
 proche de LZ4 (jetons litteraux / copie, distance 16 bits), chaines de hachage et choix paresseux ;
-decompression par le 68030 (`lzb_morceau`, paquets.i) **sur place** : le flux est lu a la place +
+decompression par le 68030 (`lzb_chunk`, paquets.i) **sur place** : le flux est lu a la place +
 l'ecart calcule par le compresseur (la sortie ne rattrape jamais la lecture ; tampon = max(taille,
 ecart + flux) : +16 octets), puis decompresse par tranches de 16 Ko par VBL pendant l'ecran de
 chargement (lecture d'abord, par morceaux de 64 Ko). ~2,1 Mo/s dans Hatari.

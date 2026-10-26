@@ -1,0 +1,127 @@
+# atari-port-kit 0.3: shared names translated from French to English.
+# Applied to a project by migrate/rename.py (see migrate/README.md).
+#
+# Format: one "old new" pair per line.
+#   identifier pairs: whole identifiers (assembler labels, equ, -D options, Python/shell names);
+#     in .s/.i files outside comments and strings, in .py/.sh/Makefile outside comments,
+#     in .md files inside `backticks` only;
+#   a "*" stands for any identifier part, f-string fields included (DSP_*_MOTS: DSP_SON_MOTS,
+#     f"DSP_{nom}_MOTS" -> DSP_SON_WORDS, f"DSP_{nom}_WORDS");
+#   file pairs (containing "/" or "."): file names, renamed with git mv and in references.
+
+# ---- falcon.i
+FEN_X0			WIN_X0
+FEN_LARG		WIN_W
+FEN_H			WIN_H
+FEN_BLOCS		WIN_BLOCKS
+FEN_RESTE		WIN_REST
+FEN_SAUT		WIN_SKIP
+sortie_attente		exit_wait
+lire_cpu		read_cpu
+adr_palette		palette_addr
+pal_ombre		pal_shadow
+moniteur_vga		vga_monitor
+mode_ecran		screen_mode
+mode_videl		videl_mode
+mode_pal		set_pal_mode
+marge_mode		mode_margin
+vga_marge		vga_margin
+alloc_marge_tt		alloc_margin_tt
+alloc_marge		alloc_margin
+mesure_vbl		measure_vbl
+vbl_mesure		vbl_measured
+SANS_MESURE_VBL		NO_VBL_MEASURE
+TEST_MESURE_VBL		TEST_VBL_MEASURE
+fr_vers_st		fast_to_st
+fr_actif		fast_active
+fr_rapide1		fast_buf1
+fr_rapide2		fast_buf2
+fr_st1			fast_st1
+fr_st2			fast_st2
+fr_avant		fast_before
+fr_total		fast_total
+type_cpu		cpu_type
+TT_LIGNE		TT_LINE
+TT_ECRAN		TT_SCREEN
+TT_HAUT			TT_TOP
+tt_fin			tt_exit
+tt_palette_rendre	tt_palette_restore
+tt_effacer		tt_clear
+tt_afficher		tt_show
+tt_balayage		tt_scanlines
+tt_cache		tt_hidden
+tt_pal_sauve		tt_pal_saved
+tt_vbl_ancien		tt_vbl_old
+vider_caches		flush_caches
+horloge50		clock50
+
+# ---- ikbd.i
+ACIA_CLAVIER		ACIA_KBD
+TOUCHE_ECHAP		KEY_ESC
+TOUCHE_HAUT		KEY_UP
+TOUCHE_GAUCHE		KEY_LEFT
+TOUCHE_DROITE		KEY_RIGHT
+TOUCHE_BAS		KEY_DOWN
+TOUCHE_ESPACE		KEY_SPACE
+JOY_HAUT		JOY_UP
+JOY_BAS			JOY_DOWN
+JOY_GAUCHE		JOY_LEFT
+JOY_DROITE		JOY_RIGHT
+JOY_FEU			JOY_FIRE
+CMD_VIE			CMD_LIFE
+JPAD_BOUTONS		JPAD_BUTTONS
+JPAD_LIGNES		JPAD_ROWS
+JPAD_ATTENTE		JPAD_DELAY
+installer_ikbd		install_ikbd
+retirer_ikbd		remove_ikbd
+ikbd_cmd_souris		ikbd_cmd_mouse
+ikbd_ancien		ikbd_old
+ikbd_interruption	ikbd_irq
+ikbd_octet		ikbd_byte
+ikbd_restant		ikbd_left
+ikbd_longueurs		ikbd_lengths
+commandes_lire		controls_read
+commandes_instant	controls_now
+cmd_place		cmd_slot
+cmd_releve		cmd_poll
+cmd_vie			cmd_life
+cmd_cumul		cmd_accum
+touches			keys
+joy_tout		joy_all
+lire_pad		read_pad
+pad_boutons		pad_buttons
+pad_touches		pad_keys
+pad_cles		pad_keymap
+
+# ---- lzb.i
+lzb_charger		lzb_load
+lzb_morceau		lzb_chunk
+lzb_entete		lzb_header
+
+# ---- options of the test variants, generated constants
+FIGE			FREEZE
+DSP_*_MOTS		DSP_*_WORDS
+DEMO_TAILLE		DEMO_SIZE
+DEMO_FOND		DEMO_BG
+DEMO_BLANC		DEMO_WHITE
+
+# ---- files
+scripts/fige.sh		scripts/freeze.sh
+scripts/serie.sh	scripts/series.sh
+scripts/son.sh		scripts/sound.sh
+tools-py/avi_son.py	tools-py/avi_sound.py
+docs/analyse.md		docs/analysis.md
+docs/tests-materiel.md	docs/hardware-tests.md
+
+# ---- directories
+src/outils/		src/utils/
+
+# ---- environment variables of the scripts, Makefile variables
+MOTIF			PATTERN
+AMIGA_MODELE		AMIGA_MODEL
+SON_OPTS		SOUND_OPTS
+PRINCIPAL		MAIN_SRC
+JEU			GAME
+VARIANTES		VARIANTS
+FIGE_OPT		FREEZE_OPT
+FIGE_MARGE		FREEZE_MARGIN

@@ -1,75 +1,75 @@
 #!/usr/bin/env python3
-"""Conversion chunky -> plans entrelaces du Falcon (8 bits), par fusions de registres : genere
-build/data/c2p8.i (32 pixels lus en (a0)+ -> 2 groupes de 16 px ecrits en 0-31(a1) ; modifie
-d0-d7/a6) et le verifie (mini-interpreteur des instructions utilisees, compare a une conversion
-de reference sur des pixels aleatoires).
+"""Chunky -> interleaved planes conversion of the Falcon (8 bits), by register merges: generates
+build/data/c2p8.i (32 pixels read with (a0)+ -> 2 groups of 16 px written to 0-31(a1); changes
+d0-d7/a6) and checks it (mini-interpreter of the instructions used, compared with a reference
+conversion on random pixels).
 
-Fusion (A, B, s, masque) : t = ((A >> s) ^ B) & masque ; B ^= t ; A ^= t << s. Cinq passes
-(decalages 16, 8, 4, 2, 1) entre registres dont l'indice differe d'un bit : la sequence ci-dessous
-est la seule (recherche exhaustive) qui garde l'ordre des pixels ; le plan p est alors dans le
-registre PLAN_DE.index(p). Les 8 valeurs occupent les 8 registres de donnees : une est garee dans
-a6, d7 sert de temporaire. Outil de mesure (src/bancmem.s), pas utilise par le jeu.
-Usage : c2p_gen.py SORTIE.i"""
+Merge (A, B, s, mask): t = ((A >> s) ^ B) & mask; B ^= t; A ^= t << s. Five passes
+(shifts 16, 8, 4, 2, 1) between registers whose index differs by one bit: the sequence below
+is the only one (exhaustive search) that keeps the order of the pixels; plane p is then in
+register PLANE_OF.index(p). The 8 values fill the 8 data registers: one is parked in
+a6, d7 is the temporary. Measuring tool (src/utils/bancmem.s), not used by the game.
+Usage: c2p_gen.py OUT.i"""
 import random
 import sys
 
-PASSES = [(16, 2), (8, 1), (4, 0), (2, 2), (1, 1)]   # (decalage, bit d'indice) ; A = indice avec le bit
-MASQUE = {8: "$00ff00ff", 4: "$0f0f0f0f", 2: "$33333333", 1: "$55555555"}
-PLAN_DE = [7, 3, 6, 2, 5, 1, 4, 0]                  # plan contenu par chaque valeur a la fin
+PASSES = [(16, 2), (8, 1), (4, 0), (2, 2), (1, 1)]   # (shift, index bit); A = index with the bit
+MASK = {8: "$00ff00ff", 4: "$0f0f0f0f", 2: "$33333333", 1: "$55555555"}
+PLANE_OF = [7, 3, 6, 2, 5, 1, 4, 0]                 # plane held by each value at the end
 
 
-def generer():
-    lieu = {v: f"d{v}" for v in range(7)}
-    lieu[7] = "a6"
-    code = ["\tmovem.l\t(a0)+,d0-d6\t\t; 28 pixels", "\tmove.l\t(a0)+,a6\t\t; 4 pixels (gares)"]
+def generate():
+    where = {v: f"d{v}" for v in range(7)}
+    where[7] = "a6"
+    code = ["\tmovem.l\t(a0)+,d0-d6\t\t; 28 pixels", "\tmove.l\t(a0)+,a6\t\t; 4 pixels (parked)"]
     for s, m in PASSES:
         for i in range(8):
             if (i >> m) & 1:
                 continue
             A, B = i | (1 << m), i
             for v in (A, B):
-                if lieu[v] == "a6":   # la ramener en registre de donnees, a la place d'une autre
-                    w = next(x for x in range(8) if x not in (A, B) and lieu[x] != "a6")
-                    code.append(f"\texg\t{lieu[w]},a6")
-                    lieu[v], lieu[w] = lieu[w], "a6"
-            a, b = lieu[A], lieu[B]
-            if s == 16:   # t = (A >> 16) ^ B.w, mot haut a 0 : pas de masque, swap pour t << 16
+                if where[v] == "a6":   # bring it back into a data register, in place of another
+                    w = next(x for x in range(8) if x not in (A, B) and where[x] != "a6")
+                    code.append(f"\texg\t{where[w]},a6")
+                    where[v], where[w] = where[w], "a6"
+            a, b = where[A], where[B]
+            if s == 16:   # t = (A >> 16) ^ B.w, high word 0: no mask, swap for t << 16
                 code += [f"\tmove.l\t{a},d7", "\tclr.w\td7", "\tswap\td7", f"\teor.w\t{b},d7",
                          f"\teor.l\td7,{b}", "\tswap\td7", f"\teor.l\td7,{a}"]
             else:
                 code += [f"\tmove.l\t{a},d7", f"\tlsr.l\t#{s},d7", f"\teor.l\t{b},d7",
-                         f"\tand.l\t#{MASQUE[s]},d7", f"\teor.l\td7,{b}", f"\tlsl.l\t#{s},d7",
+                         f"\tand.l\t#{MASK[s]},d7", f"\teor.l\td7,{b}", f"\tlsl.l\t#{s},d7",
                          f"\teor.l\td7,{a}"]
-    for v in range(8):   # la valeur garee : dans d7 (le temporaire est libre)
-        if lieu[v] == "a6":
+    for v in range(8):   # the parked value: into d7 (the temporary is free)
+        if where[v] == "a6":
             code.append("\tmove.l\ta6,d7")
-            lieu[v] = "d7"
-    for v in range(8):   # mot haut -> groupe 0 (pixels 0-15), mot bas -> groupe 1
-        p, r = PLAN_DE[v], lieu[v]
+            where[v] = "d7"
+    for v in range(8):   # high word -> group 0 (pixels 0-15), low word -> group 1
+        p, r = PLANE_OF[v], where[v]
         code += [f"\tmove.w\t{r},{16 + 2 * p}(a1)", f"\tswap\t{r}", f"\tmove.w\t{r},{2 * p}(a1)"]
     return code
 
 
-def executer(code, pixels):
-    """Execute le code genere sur 32 pixels -> 32 octets de sortie."""
+def run(code, pixels):
+    """Runs the generated code on 32 pixels -> 32 output bytes."""
     M = 0xFFFFFFFF
     R = {f"d{i}": 0 for i in range(8)}
     R["a6"] = 0
-    sortie, pos = bytearray(32), 0
+    out, pos = bytearray(32), 0
 
-    def lire():
+    def read():
         nonlocal pos
         pos += 4
         return int.from_bytes(bytes(pixels[pos - 4:pos]), "big")
-    for ligne in code:
-        ligne = ligne.split(";")[0].strip()
-        op, args = ligne.split(None, 1)
+    for line in code:
+        line = line.split(";")[0].strip()
+        op, args = line.split(None, 1)
         a = [x.strip() for x in args.split(",")]
         if op == "movem.l":
             for i in range(7):
-                R[f"d{i}"] = lire()
+                R[f"d{i}"] = read()
         elif op == "move.l":
-            R[a[1]] = lire() if a[0] == "(a0)+" else R[a[0]]
+            R[a[1]] = read() if a[0] == "(a0)+" else R[a[0]]
         elif op == "exg":
             R[a[0]], R[a[1]] = R[a[1]], R[a[0]]
         elif op == "clr.w":
@@ -88,26 +88,26 @@ def executer(code, pixels):
             R[a[1]] &= int(a[0][2:], 16)
         elif op == "move.w":
             d = int(a[1].split("(")[0])
-            sortie[d:d + 2] = (R[a[0]] & 0xFFFF).to_bytes(2, "big")
+            out[d:d + 2] = (R[a[0]] & 0xFFFF).to_bytes(2, "big")
         else:
-            raise ValueError(ligne)
-    return sortie
+            raise ValueError(line)
+    return out
 
 
 def reference(pixels):
-    sortie = bytearray(32)
+    out = bytearray(32)
     for g in range(2):
         for p in range(8):
             w = 0
             for x in range(16):
                 w = (w << 1) | ((pixels[16 * g + x] >> p) & 1)
-            sortie[16 * g + 2 * p:16 * g + 2 * p + 2] = w.to_bytes(2, "big")
-    return sortie
+            out[16 * g + 2 * p:16 * g + 2 * p + 2] = w.to_bytes(2, "big")
+    return out
 
 
-code = generer()
+code = generate()
 for _ in range(2000):
     px = [random.randrange(256) for _ in range(32)]
-    assert executer(code, px) == reference(px), "c2p genere incorrect"
-open(sys.argv[1], "w").write("; c2p8.i - genere par tools-py/c2p_gen.py (ne pas modifier)\n"
+    assert run(code, px) == reference(px), "generated c2p is wrong"
+open(sys.argv[1], "w").write("; c2p8.i - generated by tools-py/c2p_gen.py (do not edit)\n"
                              + "\n".join(code) + "\n")

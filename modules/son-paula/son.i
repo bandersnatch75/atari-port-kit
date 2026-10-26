@@ -70,7 +70,7 @@ son_init:
 	clr.b	$ffff8939.w
 	clr.w	$ffff893a.w
 	clr.w	-(sp)			; Dsp_ExecProg(code, mots, capacite)
-	move.l	#DSP_SON_MOTS,-(sp)
+	move.l	#DSP_SON_WORDS,-(sp)
 	pea	son_dsp_code
 	move.w	#109,-(sp)
 	trap	#14
@@ -133,7 +133,7 @@ son_corriger:
 	move.w	BQ_NB(a4),d7
 	subq.w	#1,d7
 	bsr	son_patcher
-	bsr	vider_caches		; code modifie (falcon.i)
+	bsr	flush_caches		; code modifie (falcon.i)
 .f:	movem.l	(sp)+,d0-d7/a0-a4
 	rts
 
@@ -252,7 +252,7 @@ son_vbl:
 	bne.s	.p
 	tst.w	vbl_60			; VGA, TT (60 Hz) : un tick par tick de 50 Hz ecoule (horloge50 ;
 	beq.s	.t			;  2 au plus), donc aucun a une VBL sur 6
-	bsr	horloge50
+	bsr	clock50
 	move.l	d0,d7
 	sub.l	son_horloge,d7
 	move.l	d0,son_horloge

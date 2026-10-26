@@ -54,7 +54,7 @@ Videl du Falcon, meme dans ses modes compatibles ST.
 
 # Outil de test sur vrai Falcon (src/rastest.s, RASTEST.PRG) - 2026-10-11
 
-Reunit et prolonge les deux experiences ci-dessus pour un vrai Falcon (docs/tests-materiel.md,
+Reunit et prolonge les deux experiences ci-dessus pour un vrai Falcon (docs/hardware-tests.md,
 section R) : palette par bande, par ligne, 16 couleurs par ligne, adresse par bande (compteur
 video), adresse + defilement fin par bande, defilement fin de tout l'ecran (temoin a la VBL).
 Constat dans Hatari : avec un defilement fin (`$ff8264`) non nul, l'image part en biais si VWRAP

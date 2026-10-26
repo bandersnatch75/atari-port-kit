@@ -14,7 +14,7 @@ version generalisee dans `template/` (voir FRAMEWORK.md, section 13).
 - `son_tt.i` : TT, mixage par le 68030 vers le son DMA 8 bits. Generique (meme etat des voix).
 - `son.py` : reference (le lecteur dans machine68k, Paula en Python -> WAV).
 - `son.md` : le detail (choix, correctifs, mesures, pieges).
-Dependances : `falcon.i` (`vider_caches`, `machine_tt`), banques generees par `make_assets.py son`
+Dependances : `falcon.i` (`flush_caches`, `machine_tt`), banques generees par `make_assets.py son`
 de Beast (a ecrire pour le nouveau jeu).
 
 ## paquets/ : un .DAT par tableau, charge pendant l'ecran de chargement
@@ -25,7 +25,7 @@ de Beast (a ecrire pour le nouveau jeu).
   **Lie a Beast** : liste des paquets, places dans le tampon (plaine + attract mode), CIEL4.DAT.
 - `decalages.py` : versions decalees retirees des fichiers et recalculees (verifie en numpy).
 - `dessin4.i`, `memoire-4mo.md` : decalage au dessin pour la version 4 Mo.
-Version simple deja dans le squelette : `template/src/lzb.i` (`lzb_charger`, d'un coup).
+Version simple deja dans le squelette : `template/src/lzb.i` (`lzb_load`, d'un coup).
 
 ## amiga-analyse/ : analyser un jeu Amiga
 - `rdisasm.py` (desassemblage recursif avec labels), `copper.py` (copperlist), `etat.py` (etat
@@ -34,7 +34,7 @@ Version simple deja dans le squelette : `template/src/lzb.i` (`lzb_charger`, d'u
   `amiga.sh` (FS-UAE sans Launcher, version Beast). Chemins et adresses de Beast a adapter.
 
 ## tests-materiel/ : les documents de Beast, en exemple
-- `tests-materiel.md` complet (sections A-T, points CT60 G-a a G-h), `experience-copper.md`
+- `hardware-tests.md` complet (sections A-T, points CT60 G-a a G-h), `experience-copper.md`
   (experiences raster sous Hatari), `optimisation.md` (journal d'optimisation : etapes, mesures,
   essais abandonnes). Modeles de ton et de precision pour les docs d'un nouveau portage.
 

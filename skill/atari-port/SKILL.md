@@ -13,8 +13,8 @@ phases, les reperes mesures et les pieges deja rencontres (Shadow of the Beast).
 1. Demander (si absent de la demande) : titre, machine d'origine, dossier, nom du programme
    (8 lettres), et ou est l'original.
 2. Creer le projet :
-   `OUTILS=~/Projets/beast-falcon ~/Projets/atari-port-kit/new-port.sh <dossier> "<Titre>" <JEU>`
-   (sans `OUTILS` si ce dossier n'existe pas : les outils sont telecharges et compiles).
+   `TOOLS=~/Projets/beast-falcon ~/Projets/atari-port-kit/new-port.sh <dossier> "<Titre>" <GAME>`
+   (sans `TOOLS` si ce dossier n'existe pas : les outils sont telecharges et compiles).
 3. Verifier le squelette : `make && scripts/shot.sh DEMO.PRG 400`, lire le PNG (degrade + carre).
 4. Remplir avec le proprietaire les `{{...}}` de `CLAUDE.md` et `readme.txt` (credits : editeur,
    developpeur, auteurs, musique, couverture).
@@ -23,11 +23,11 @@ phases, les reperes mesures et les pieges deja rencontres (Shadow of the Beast).
 
 ## Dans un projet existant du kit
 - Respecter les decisions d'architecture du `CLAUDE.md` du projet (logique a 50 Hz par
-  `horloge50`, rendu separe, version conforme d'abord, rendu de reference identique au pixel).
-- Commandes du jeu par `commandes_lire` (ikbd.i : releve a chaque VBL, les appuis brefs ne se perdent pas).
-- Verifier tout changement visuel par capture (`scripts/shot.sh`, `serie.sh`, `fige.sh` +
+  `clock50`, rendu separe, version conforme d'abord, rendu de reference identique au pixel).
+- Commandes du jeu par `controls_read` (ikbd.i : releve a chaque VBL, les appuis brefs ne se perdent pas).
+- Verifier tout changement visuel par capture (`scripts/shot.sh`, `series.sh`, `freeze.sh` +
   `tools-py/compare_png.py`), avec des captures ciblees ; profiler avant d'optimiser.
-- Toute fonction qui depend du materiel : ajouter ses tests dans `docs/tests-materiel.md`.
+- Toute fonction qui depend du materiel : ajouter ses tests dans `docs/hardware-tests.md`.
 - Proposer au proprietaire de tester avant chaque commit ; une deduction non observee est
   "a confirmer".
 - Tenir `CLAUDE.md` (variantes `-D`, commandes) et `docs/` a jour au fil du travail.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Compare au pixel pres (en RVB) les PNG de meme nom de deux dossiers (scripts/fige.sh).
-Usage : compare_png.py reference autre"""
+"""Compares to the pixel (in RGB) the PNGs of the same name in two folders (scripts/freeze.sh).
+Usage: compare_png.py reference other"""
 import glob
 import os
 import sys
@@ -16,4 +16,4 @@ for f in sorted(glob.glob(os.path.join(sys.argv[1], "*.png"))):
     total += d
     if d:
         print(os.path.basename(f), d)
-print("pixels differents au total :", total)
+print("different pixels in total:", total)

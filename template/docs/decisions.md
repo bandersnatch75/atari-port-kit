@@ -1,11 +1,11 @@
-# Journal des decisions
+# Decision log
 
-Chaque decision structurante, datee, avec ses raisons et les mesures qui l'ont motivee (et les
-essais abandonnes : ils evitent de refaire le meme chemin). Les plus importantes sont reprises
-dans `CLAUDE.md` (Decisions d'architecture).
+Each structuring decision, dated, with its reasons and the measures that motivated it (and the
+abandoned attempts: they avoid walking the same path again). The most important ones are
+repeated in `CLAUDE.md` (Architecture decisions).
 
-## AAAA-MM-JJ : titre
-- Contexte :
-- Options mesurees :
-- Decision :
-- Consequences / portes laissees ouvertes :
+## YYYY-MM-DD: title
+- Context:
+- Options measured:
+- Decision:
+- Consequences / doors left open:

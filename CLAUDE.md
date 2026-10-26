@@ -4,7 +4,7 @@ Framework de portage vers Falcon030 / TT030 / CT60 (voir `README.md`, `FRAMEWORK
 proprietaire apprend Claude Code : expliquer les choix, en francais.
 
 - `template/` est copie tel quel par `new-port.sh` dans chaque nouveau projet : tout changement
-  doit y etre **teste dans un projet cree** (scratchpad : `OUTILS=~/Projets/beast-falcon
+  doit y etre **teste dans un projet cree** (scratchpad : `TOOLS=~/Projets/beast-falcon
   ./new-port.sh <dossier> "Essai"`, puis `make`, `scripts/shot.sh`, `MONITOR=vga`, `MACHINE=tt`).
 - `modules/` : copies de Beast, non generalisees ; ne pas les modifier sans un portage qui s'en
   sert (les generaliser alors, et les passer dans `template/`).

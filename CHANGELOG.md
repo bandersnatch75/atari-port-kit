@@ -1,5 +1,20 @@
 # Evolution du kit
 
+## 0.3 (a venir)
+- squelette en anglais (pour des projets publiables) : noms (`falcon.i`, `ikbd.i`, `lzb.i`, options `-D`,
+  variables des scripts), commentaires, scripts, outils Python et C, docs modeles (`docs/analysis.md`,
+  `docs/hardware-tests.md`), `CLAUDE.md` modele (regle : code, commentaires, docs et commits en anglais,
+  explications au proprietaire en francais), `new-port.sh` (`{{TITLE}}`, `{{GAME}}`..., `TOOLS=`) ;
+  `src/outils/` -> `src/utils/`, `fige.sh` -> `freeze.sh`, `serie.sh` -> `series.sh`, `son.sh` -> `sound.sh` ;
+  messages des programmes en anglais ; `bancmem.s` : etiquette `text` (directive) renommee ;
+- verifie : les 36 programmes et variantes d'options (DEMO, BANCMEM, RASTEST x 12 options) identiques au
+  bit pres apres renommage et traduction des commentaires ; puis messages seuls changes ; sous Hatari :
+  DEMO (capture), captures figees identiques au pixel pres (ancien `fige.sh` / `freeze.sh`), keytest
+  (droite / temoin), BANCMEM (resultats), RASTEST ;
+- `migrate/` : table des noms (`0.3-english.txt`) et outil de renommage d'un projet (`rename.py`, essai a
+  blanc par defaut, collisions, anciens noms restes dans les commentaires) ; procedure : `migrate/README.md` ;
+- `FRAMEWORK.md`, modules et skill : restent en francais, noms mis a jour.
+
 ## A venir
 - squelette : `falcon.i` force le 50 Hz en RGB (`mode_pal` : VsetMode apres le VsetScreen du demarrage ; bureau en
   NTSC sur un vrai Falcon, TOS 4.04 : 60 Hz sinon) et mesure la VBL au lancement (`mesure_vbl`, `vbl_60` si 60 Hz ;

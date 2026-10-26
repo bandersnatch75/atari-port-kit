@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Conversion d'images Amiga (bitplanes separes, palette 12 bits $0RGB) en PNG."""
+"""Conversion of Amiga pictures (separate bitplanes, 12-bit palette $0RGB) to PNG."""
 import struct
 
 import numpy as np
@@ -7,12 +7,12 @@ from PIL import Image
 
 
 def amiga_rgb(word):
-    """$0RGB (4 bits par composante) -> (r, g, b) 8 bits."""
+    """$0RGB (4 bits per component) -> (r, g, b) 8 bits."""
     return ((word >> 8) & 15) * 17, ((word >> 4) & 15) * 17, (word & 15) * 17
 
 
 def planar_to_indices(data, width, height, planes, plane_stride=None, row_stride=None):
-    """Bitplanes separes (plan 0 en premier) -> tableau d'indices de couleur (height, width)."""
+    """Separate bitplanes (plane 0 first) -> array of colour indices (height, width)."""
     row_bytes = width // 8
     row_stride = row_stride or row_bytes
     plane_stride = plane_stride or row_stride * height

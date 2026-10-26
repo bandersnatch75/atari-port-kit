@@ -56,7 +56,7 @@ Story (+30 d'energie) permet d'aller loin sans mourir.
 
 ## C. Video, moniteur VGA (60 Hz)
 
-Le mode est converti par le programme (`mode_ecran`, `falcon.i`) ; seule la conversion d'EmuTOS a
+Le mode est converti par le programme (`screen_mode`, `falcon.i`) ; seule la conversion d'EmuTOS a
 ete vue dans Hatari.
 
 | N° | Test | Comment | Attendu | Resultat |
@@ -64,7 +64,7 @@ ete vue dans Hatari.
 | C1 | Ecran du jeu 320x240 (lignes doublees) | plaine | image centree, 20 lignes noires en haut et en bas, rien dans les bandes | - |
 | C2 | Tableau de l'intro 640x480 | fin de l'intro | image centree, sans entrelacement | - |
 | C3 | Ecran de chargement 640x240 | apres l'ecran de titre | centre, texte qui defile | - |
-| C4 | Vitesse du jeu et de la musique | chronometrer l'intro (lancement -> tableau BEAST) en VGA et en RGB | memes durees (logique a 50 Hz : `horloge50`) | - |
+| C4 | Vitesse du jeu et de la musique | chronometrer l'intro (lancement -> tableau BEAST) en VGA et en RGB | memes durees (logique a 50 Hz : `clock50`) | - |
 | C5 | Fluidite | defilement de la plaine, Quality puis Performance | leger tremblement attendu (50 ticks sur 60 images) ; noter s'il gene | - |
 | C6 | Debordement du dessin | souterrains, chateau, zone 10 : regarder la bande noire du haut | aucun point parasite (marge effacee par `show_screen`) | - |
 | C7 | Performances en VGA | `BEASTBAR.PRG`, memes endroits que D1-D2 | comparer a RGB : le Videl prend plus de temps de bus en VGA (non emule par Hatari) | - |
@@ -109,15 +109,15 @@ Points releves dans le code :
 - **G-a** (corrige) `son.i` : `mulu.l d6,d2:d1` (resultat 64 bits, instruction absente du 68060)
   remplace par deux `mulu.w` (N <= 900) ; meme resultat (verifie sur un million de cas).
 - **G-b** (corrige) `son.i` : apres la correction du code du lecteur son (`son_patcher`), les
-  caches sont vides par `vider_caches` (`falcon.i`) : `cpusha bc` sur 68040/68060 (cookie `_CPU`,
-  `lire_cpu`), bits du CACR sur 68030.
+  caches sont vides par `flush_caches` (`falcon.i`) : `cpusha bc` sur 68040/68060 (cookie `_CPU`,
+  `read_cpu`), bits du CACR sur 68030.
 - **G-c** (precaution prise, a verifier) Cache du 68060 en copie differee (copyback) : l'ecran est
   en ST-RAM, les donnees en FastRAM (`Mxalloc` mode 3). `show_screen` (`falcon.i`) fait `cpusha dc`
   avant chaque changement d'ecran sur 68040/68060 : l'image est en memoire meme si la ST-RAM est
   en copie differee. Attendu : image sans dechets.
-- **G-d** (precaution prise, 2026-10-11) `vider_caches` vide aussi le cache des branchements du
+- **G-d** (precaution prise, 2026-10-11) `flush_caches` vide aussi le cache des branchements du
   68060 (bit CABC du CACR, que `cpusha` ne vide pas).
-- **G-e** (precaution prise, 2026-10-11) Joypad (`lire_pad`, `ikbd.i`) : l'attente entre le choix
+- **G-e** (precaution prise, 2026-10-11) Joypad (`read_pad`, `ikbd.i`) : l'attente entre le choix
   d'une ligne et sa lecture etait de deux `nop` (temps du processeur : bien plus court sur un 68060
   a 66-100 MHz) ; ce sont maintenant deux lectures sur le bus du Falcon (GPIP du MFP), de meme duree
   quelle que soit la carte. A tester : F2/F3 avec la CT60 (G9).
@@ -126,7 +126,7 @@ Points releves dans le code :
   leur code). Toutes les ecritures vers le DSP attendent son signal (pas de transfert minute). La
   boucle d'affichage attend toujours une VBL : au plus 50 img/s, meme sur un 68060 tres rapide.
 - **G-g** (2026-10-11, desactive par defaut) Tampons de dessin en memoire rapide
-  (`tampons_rapides`, `beast.s` ; `fr_vers_st`, `falcon.i`) : sur un Falcon avec FastRAM/TT-RAM, le
+  (`tampons_rapides`, `beast.s` ; `fast_to_st`, `falcon.i`) : sur un Falcon avec FastRAM/TT-RAM, le
   jeu dessine en memoire rapide et recopie chaque image (288 x 200, 57,6 Ko) dans un ecran en
   ST-RAM, comme sur le TT mais sans doubler les lignes. Rendu identique au pixel pres sous Hatari
   (RGB, VGA, jetpack Performance, retour du chargement). **Plus lent sous Hatari** (68030 + TT-RAM,

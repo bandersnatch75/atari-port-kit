@@ -1,7 +1,7 @@
 #!/bin/bash
-# Lance un programme sans fenetre ni son et affiche une zone de memoire a chaque VBL donnee
-# (variables recopiees par une version -DDEBUG_MEM, ex. en $3e0-$3ff : memoire basse libre).
-# Usage : scripts/memtrace.sh PROG.PRG VBL1 [VBL2 ...] ; ZONE="\$3e0-\$400" par defaut
+# Runs a program without a window or sound and prints a memory area at each given VBL
+# (variables copied by a -DDEBUG_MEM version, e.g. at $3e0-$3ff: free low memory).
+# Usage: scripts/memtrace.sh PROG.PRG VBL1 [VBL2 ...]; ZONE="\$3e0-\$400" by default
 source "$(dirname "$0")/hatari-common.sh"
 PRG=$1; shift
 ZONE="${ZONE:-\$3e0-\$400}"

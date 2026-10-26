@@ -21,7 +21,7 @@ evolue a chaque portage (section 13) : ce qui est encore trop propre a Beast est
    comparees ; jamais "ca devrait marcher".
 6. **Le proprietaire teste avant chaque commit** (Hatari, original dans son emulateur) ; ses
    observations corrigent les deductions faites sur le code statique.
-7. **Tout ce qu'Hatari n'emule pas va dans `docs/tests-materiel.md`**, au fil de l'eau.
+7. **Tout ce qu'Hatari n'emule pas va dans `docs/hardware-tests.md`**, au fil de l'eau.
 8. **Les documents vivent avec le code** : analyse de l'original, decisions datees, mesures,
    essais abandonnes (avec leurs chiffres : ils evitent de refaire le meme chemin).
 
@@ -30,7 +30,7 @@ evolue a chaque portage (section 13) : ce qui est encore trop propre a Beast est
 ```bash
 ~/Projets/atari-port-kit/new-port.sh ~/Projets/<jeu>-falcon "Titre du jeu" JEU
 ```
-- `OUTILS=~/Projets/beast-falcon` devant la commande : reprend les outils deja compiles.
+- `TOOLS=~/Projets/beast-falcon` devant la commande : reprend les outils deja compiles.
 - Remplir les `{{...}}` restants de `CLAUDE.md` et `readme.txt` (le script les liste).
 - `make && scripts/shot.sh DEMO.PRG 400` : le squelette (`src/demo.s`) doit afficher un degrade
   et un carre ; `scripts/run.sh` pour jouer avec (fleches, Espace, Echap).
@@ -57,7 +57,7 @@ Hatari, les outils de test sur vraie machine (`BANCMEM`, `RASTEST`) et la doc de
   recherches par adresse ; une deduction statique est "a confirmer" tant qu'elle n'est pas vue
   (Beast : un arbre "qui revient tous les 512 px" faux, un dirigeable oublie, un puits vert au
   lieu de gris).
-- Tout noter dans `docs/analyse.md` (cartes memoire, formats, routines, adresses) : c'est la
+- Tout noter dans `docs/analysis.md` (cartes memoire, formats, routines, adresses) : c'est la
   reference de tout le reste du projet. Beast : 1200 lignes, consultees en permanence.
 - **Reprendre les valeurs telles quelles** (vitesses, tables, durees en VBL de 50 Hz PAL) ; si
   l'original est NTSC (60 Hz), decider explicitement de la conversion et la noter.
@@ -95,21 +95,21 @@ Noter la decision, les chiffres et les alternatives dans `docs/decisions.md` (et
 
 ## 4. Phase 3 : implementer, tableau par tableau
 
-- **Boucle de jeu** (modele : `demo.s`) : ticks de 50 Hz ecoules (`horloge50`, 4 au plus),
+- **Boucle de jeu** (modele : `demo.s`) : ticks de 50 Hz ecoules (`clock50`, 4 au plus),
   logique par tick, puis un rendu dans l'ecran cache, `show_screen`, `vsync`, echange.
 - **Variantes de compilation** (`-D`), dans le Makefile, chacune documentee dans `CLAUDE.md` :
   - `AUTOTEST=n` : joystick simule par un scenario deterministe (captures sans intervention) ;
   - depart a un endroit precis (`DEBUT`, positions, objets deja pris, etat du monde) pour
     tester un passage sans y aller a la main ;
-  - `FIGE=n` : un tick par image, puis l'image n reste (captures comparables au pixel pres) ;
+  - `FREEZE=n` : un tick par image, puis l'image n reste (captures comparables au pixel pres) ;
   - `BENCH`, `MESURE`, `BARRE` (barre du temps de travail a l'ecran), `DEBUG_MEM` (variables
     recopiees en `$3e0` et lues par `scripts/memtrace.sh`).
   Verifier qu'une variante differe vraiment (`md5` des .PRG ; sous zsh, `$opts` n'est pas
   decoupe : `bash -c` ou `${=opts}`).
-- **Verifier chaque etape par l'image** : `shot.sh` (une capture), `serie.sh` (animation image par
+- **Verifier chaque etape par l'image** : `shot.sh` (une capture), `series.sh` (animation image par
   image), `keytest.sh` (une touche tenue + un temoin sans effet), comparaison a un etat de
   l'original (`compare_etat.py` : premier plan et fond, hors sprites, decalage horizontal).
-- **Commandes relevees a chaque VBL** (`commandes_lire`, `ikbd.i` du squelette) : quand plusieurs ticks
+- **Commandes relevees a chaque VBL** (`controls_read`, `ikbd.i` du squelette) : quand plusieurs ticks
   s'enchainent (25 img/s, image lente), lire l'etat du moment a chaque tick perd un appui bref (enfonce puis
   relache entre deux images) : mesure dans Beast Falcon, un appui d'une VBL donnait un coup de poing 4 fois sur 8,
   8 sur 8 avec le releve. Outils de test : feu pendant une seule VBL (`-DAPPUI_BREF=n`, compteur `$462`),
@@ -127,12 +127,12 @@ musique d'origine (code 68000) sur le 68030 et imiter la puce son sur le DSP** p
 convertir la musique (approximatif).
 - Le lecteur tourne a la VBL (1 % du 68030) ; ses acces au materiel (`$dff0xx` de Paula,
   DMACON, attentes actives) sont rediriges par une table de correctifs verifiee au
-  desassemblage ; caches vides apres correction (`vider_caches`).
+  desassemblage ; caches vides apres correction (`flush_caches`).
 - Le DSP (`son.a56`) reechantillonne 8 voix (musique et bruitages separes) a 32780 Hz.
 - TT (pas de DSP) : le 68030 fait le mixage (`son_tt.i`, DMA 8 bits 12517 Hz, anneau rempli a
   chaque VBL).
 - Reference : le meme lecteur dans un emulateur 68000 en Python (`son.py`, machine68k) -> WAV,
-  compare a l'enregistrement de Hatari (`scripts/son.sh`).
+  compare a l'enregistrement de Hatari (`scripts/sound.sh`).
 Pour un autre jeu Amiga : meme principe, nouvelle table de correctifs ; pour un jeu ST (YM) :
 le lecteur tourne tel quel (le Falcon a le YM2149).
 
@@ -159,7 +159,7 @@ le lecteur tourne tel quel (le Falcon a le YM2149).
 - **Profil par routine en jeu** (`-DMESURE=n`, macros d'appel chronometrees, Timer A ou horloge
   200 Hz), par niveau, avec un joystick simule ; `-DMESURE_1T` : un tick par image (le travail
   d'une image a 50 img/s).
-- **Chaque etape garde le rendu identique** : `scripts/fige.sh` avant/apres, `compare_png.py`
+- **Chaque etape garde le rendu identique** : `scripts/freeze.sh` avant/apres, `compare_png.py`
   (en RVB : les index peuvent changer). Captures **ciblees** sur ce que le changement touche ;
   la serie complete seulement pour un changement qui touche tout le rendu.
 - Tenir le tableau des etapes (ms par image, par scenario) et des essais abandonnes, avec le
@@ -181,25 +181,25 @@ le lecteur tourne tel quel (le Falcon a le YM2149).
 ## 8. Machines : VGA, TT030, CT60
 
 Le socle (`falcon.i`) les gere deja ; points a respecter dans le code du jeu :
-- **VGA** : modes ecrits pour RGB, convertis par `mode_ecran` ; ecrans alloues avec `vga_marge`
-  (`alloc_marge`) ; logique sur `horloge50` (60 Hz -> 50 ticks/s) ; jamais compter les VBL.
+- **VGA** : modes ecrits pour RGB, convertis par `screen_mode` ; ecrans alloues avec `vga_margin`
+  (`alloc_margin`) ; logique sur `clock50` (60 Hz -> 50 ticks/s) ; jamais compter les VBL.
 - **RGB a 50 Hz** : le TOS 4.04 d'origine d'un vrai Falcon dont le bureau est en NTSC garde son bit PAL
   dans `VsetScreen(.., 3, mode)` (60 Hz : jeu et musique 20 % trop rapides ; Beast, 2026-10-23) :
-  `VsetMode(mode)` apres chaque `VsetScreen` qui change de mode (`mode_pal`), et `mesure_vbl` au
+  `VsetMode(mode)` apres chaque `VsetScreen` qui change de mode (`set_pal_mode`), et `measure_vbl` au
   lancement en filet (`vbl_60` si la VBL reste a 60 Hz). Hatari ne le reproduit pas.
-- **TT** : meme executable ; dessiner dans des tampons `alloc_marge_tt` (memoire rapide),
-  `show_screen` recopie la fenetre en TT basse ; palette via `adr_palette` ; ecrans larges
+- **TT** : meme executable ; dessiner dans des tampons `alloc_margin_tt` (memoire rapide),
+  `show_screen` recopie la fenetre en TT basse ; palette via `palette_addr` ; ecrans larges
   (640 px) : un pixel sur deux ; pas de DSP (son par le 68030), pas de joypad.
 - **CT60 (68060)** : pas de `mulu.l`/`divu.l` 64 bits, `movep`, `cas2`, `chk2` ;
-  `vider_caches` apres modification de code (y compris le cache des branchements) ; `cpusha dc`
+  `flush_caches` apres modification de code (y compris le cache des branchements) ; `cpusha dc`
   avant de montrer un ecran ; attentes materielles par lectures de bus, jamais par `nop` ;
   boucle d'affichage toujours calee sur une VBL. Hatari en 68060 : verifie l'execution, pas la
   vitesse. Memoire rapide : donnees en Mxalloc mode 3 ; jamais d'ecran en memoire rapide pour le
-  Videl (`fr_vers_st`). Option tampons de dessin en memoire rapide : a mesurer sur vraie carte.
+  Videl (`fast_to_st`). Option tampons de dessin en memoire rapide : a mesurer sur vraie carte.
 
 ## 9. Tests sur vrai materiel
 
-- `docs/tests-materiel.md` (modele generique deja rempli pour le socle) : un tableau par domaine
+- `docs/hardware-tests.md` (modele generique deja rempli pour le socle) : un tableau par domaine
   (lancement, video RGB/VGA, performances, son, commandes, CT60, TT, outils M et R), colonnes
   Test / Comment / Attendu / Resultat. **Chaque fonction qui depend du materiel y ajoute ses
   tests** au moment ou elle est ecrite.
