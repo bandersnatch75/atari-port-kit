@@ -16,6 +16,10 @@
 - `FRAMEWORK.md`, modules et skill : restent en francais, noms mis a jour.
 
 ## A venir
+- `migrate/rename.py` : un nom colle a `-D` (`-DFIGE=n`) n'etait pas remplace (le `D` precedent empechait de
+  le reconnaitre) : variantes assemblees sans l'option, sans erreur (captures de `freeze.sh` fausses) ;
+  corrige (debut de nom : apres `-D` ou hors d'un identifiant), teste sur `-DFIGE=$n`, `-DSANS_MESURE_VBL`,
+  `OPTS := -DFIGE=40`, `-DFEN_X0=0` et des temoins (`XDFIGE`, `-DFIGEX` inchanges).
 - squelette : `falcon.i` force le 50 Hz en RGB (`mode_pal` : VsetMode apres le VsetScreen du demarrage ; bureau en
   NTSC sur un vrai Falcon, TOS 4.04 : 60 Hz sinon) et mesure la VBL au lancement (`mesure_vbl`, `vbl_60` si 60 Hz ;
   `-DVBL_60`, `-DSANS_MESURE_VBL`, `-DTEST_MESURE_VBL`) ; `bancmem.s` : `mode_pal` apres le passage en 16 bits ;

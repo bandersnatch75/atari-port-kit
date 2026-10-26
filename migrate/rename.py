@@ -42,12 +42,16 @@ def read_table(path):
     return idents, files, dirs
 
 
+# start of a name: not inside another identifier, or right after -D (-DFIGE=n: the "D" is an option)
+START = r"(?:(?<=-D)|(?<![A-Za-z0-9_]))"
+
+
 def ident_regex(old):
     if "*" in old:
         pre, post = old.split("*")
-        return re.compile(r"(?<![A-Za-z0-9_])" + re.escape(pre) + r"([\w{}]+?)" + re.escape(post)
+        return re.compile(START + re.escape(pre) + r"([\w{}]+?)" + re.escape(post)
                           + r"(?![A-Za-z0-9_])")
-    return re.compile(r"(?<![A-Za-z0-9_])" + re.escape(old) + r"(?![A-Za-z0-9_])")
+    return re.compile(START + re.escape(old) + r"(?![A-Za-z0-9_])")
 
 
 def ident_new(new):
