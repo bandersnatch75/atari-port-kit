@@ -16,6 +16,11 @@
 - `FRAMEWORK.md`, modules et skill : restent en francais, noms mis a jour.
 
 ## A venir
+- squelette : `falcon.i` remet en noir les marges VGA apres le changement de mode du demarrage
+  (`clear_margins`) : `VsetScreen` efface tout l'ecran de 320x240 a la couleur du fond du bureau (EmuTOS :
+  blanc), bandes blanches au-dessus et au-dessous de l'image en vraies couleurs (en 8 bits, couleur 0 du jeu :
+  invisible si elle est noire) ; de velocity-falcon c53e73c ; teste dans un projet cree (DEMO : RGB, VGA, TT)
+  et dans Velocity (titre, menus, course en VGA) ; test C1 de `docs/hardware-tests.md` precise.
 - `migrate/rename.py` : un nom colle a `-D` (`-DFIGE=n`) n'etait pas remplace (le `D` precedent empechait de
   le reconnaitre) : variantes assemblees sans l'option, sans erreur (captures de `freeze.sh` fausses) ;
   corrige (debut de nom : apres `-D` ou hors d'un identifiant), teste sur `-DFIGE=$n`, `-DSANS_MESURE_VBL`,

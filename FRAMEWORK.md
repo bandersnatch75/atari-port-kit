@@ -182,7 +182,9 @@ le lecteur tourne tel quel (le Falcon a le YM2149).
 
 Le socle (`falcon.i`) les gere deja ; points a respecter dans le code du jeu :
 - **VGA** : modes ecrits pour RGB, convertis par `screen_mode` ; ecrans alloues avec `vga_margin`
-  (`alloc_margin`) ; logique sur `clock50` (60 Hz -> 50 ticks/s) ; jamais compter les VBL.
+  (`alloc_margin`) ; logique sur `clock50` (60 Hz -> 50 ticks/s) ; jamais compter les VBL. Le changement
+  de mode efface tout l'ecran montre (marges comprises) a la couleur du fond du bureau (EmuTOS : blanc,
+  visible en vraies couleurs) : `clear_margins` les remet en noir apres (Velocity, 2026-10-29).
 - **RGB a 50 Hz** : le TOS 4.04 d'origine d'un vrai Falcon dont le bureau est en NTSC garde son bit PAL
   dans `VsetScreen(.., 3, mode)` (60 Hz : jeu et musique 20 % trop rapides ; Beast, 2026-10-23) :
   `VsetMode(mode)` apres chaque `VsetScreen` qui change de mode (`set_pal_mode`), et `measure_vbl` au

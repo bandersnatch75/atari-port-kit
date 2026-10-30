@@ -47,7 +47,7 @@ Prepared by `scripts/kit-test.sh` in `kit-test/` (to copy into one folder of the
 
 | No. | Test | How | Expected | Result |
 |---|---|---|---|---|
-| C1 | 320x240 screen (doubled lines) | game | centred picture, clean black bands | - |
+| C1 | 320x240 screen (doubled lines) | game | centred picture, clean black bands (black above and below the picture, not the desktop colour: `clear_margins`) | - |
 | C2 | Speed of the game and the music | time a sequence in VGA and in RGB | same durations (`clock50`) | - |
 | C3 | Smoothness | scrolling | slight judder expected (50 ticks on 60 frames) | - |
 

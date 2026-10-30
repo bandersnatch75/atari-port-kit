@@ -126,6 +126,7 @@ start:
 	lea	14(sp),sp
 	move.w	videl_mode,d0
 	bsr	set_pal_mode
+	bsr	clear_margins
 	bsr	measure_vbl
 
 .main:	move.l	screen,a6
@@ -537,6 +538,25 @@ set_pal_mode:
 	move.w	#88,-(sp)
 	trap	#14
 	addq.l	#4,sp
+	rts
+
+; VGA: the mode change clears the whole shown screen (margins included) with the desktop's
+; background colour (EmuTOS: white); the margins of the screen are made black again.
+clear_margins:
+	movem.l	d0-d1/a0-a1,-(sp)
+	move.l	vga_margin,d1
+	beq.s	.f
+	lsr.l	#2,d1
+	move.l	screen,a1
+	move.l	a1,a0
+	sub.l	vga_margin,a0
+	add.l	#SCR_SIZE,a1
+	moveq	#0,d0
+.c:	move.l	d0,(a0)+
+	move.l	d0,(a1)+
+	subq.l	#1,d1
+	bne.s	.c
+.f:	movem.l	(sp)+,d0-d1/a0-a1
 	rts
 
 ; Actual VBL rate after the first mode change (Falcon on RGB/TV; in VGA, vbl_60 is already
