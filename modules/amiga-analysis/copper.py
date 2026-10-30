@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Decodage d'une copperlist Amiga depuis l'image memoire du jeu.
+"""Decodes an Amiga copper list from the memory image of the game.
 
-Usage : copper.py ADR [max_instructions]
+Usage: copper.py ADDR [max_instructions]
 """
 import os
 import struct
@@ -49,4 +49,4 @@ if __name__ == "__main__":
         elif kind == "END":
             print(f"{adr:05x}  END")
         else:
-            print(f"{adr:05x}  {kind} ligne ${x:02x} x=${y * 2:02x}")
+            print(f"{adr:05x}  {kind} line ${x:02x} x=${y * 2:02x}")

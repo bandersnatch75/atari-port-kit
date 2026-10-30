@@ -7,7 +7,7 @@
 ; tools-py/make_demo.py, <NAME>_SIZE); never copy it by hand.
 ;
 ; lzb_load: read + decompress in one go. For an animated loading screen, read in chunks then
-; call lzb_chunk by slices at each VBL (complete example: modules/paquets).
+; call lzb_chunk by slices at each VBL (complete example: the kit's modules/packages).
 
 	section	text
 

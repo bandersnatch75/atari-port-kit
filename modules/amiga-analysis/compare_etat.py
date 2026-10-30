@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Compare une capture du Falcon (scripts/shot.sh, 640x400) au rendu d'un etat FS-UAE.
+"""Compares a Falcon capture (scripts/shot.sh, 640x400) with the rendering of an FS-UAE state.
 
-Compare en RVB 4 bits (Amiga), dans la fenetre (288 px), hors sprites et hors des 16 lignes
-du haut (compteur d'energie) : les pixels du premier plan (playfield 1 non nul) et ceux du
-fond (le reste). Pour chacun, cherche aussi le decalage horizontal (Falcon - Amiga, en px) qui
-donne le moins d'ecarts. Ecrit <capture>_diff.png (ecarts en rouge).
+Compares in 4-bit RGB (Amiga), in the window (288 px), sprites excluded and without the 16 top
+lines (energy counter): the pixels of the foreground (playfield 1 not zero) and those of the
+background (the rest). For each, also looks for the horizontal offset (Falcon - Amiga, in px) that
+gives the fewest differences. Writes <capture>_diff.png (differences in red).
 
-Usage : compare_etat.py capture.png etat [--dx-max N] [--bas N]
-(--bas : lignes comparees, 184 par defaut ; 200 pour la plaine)
-(etat = nom dans assets/etat : <etat>.bin et <etat>.uss, ou .uss dans le dossier FS-UAE)
+Usage: compare_etat.py capture.png state [--dx-max N] [--bas N]
+(--bas: lines compared, 184 by default; 200 for the plain)
+(state = name in assets/etat: <state>.bin and <state>.uss, or .uss in the FS-UAE folder)
 """
 import os
 import sys
@@ -21,8 +21,8 @@ import amiga_screen  # noqa: E402
 import etat  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HAUT = 16  # lignes du compteur d'energie
-BAS = 184  # lignes affichees par l'Amiga (DIWSTOP $e4b0)
+HAUT = 16  # lines of the energy counter
+BAS = 184  # lines shown by the Amiga (DIWSTOP $e4b0)
 
 
 def main():
@@ -42,7 +42,7 @@ def main():
     ok[:HAUT] = False
     ok[bas:] = False
     W = x1 - x0
-    for nomc, masque in (("premier plan", ok & p1), ("fond", ok & ~p1)):
+    for nomc, masque in (("foreground", ok & p1), ("background", ok & ~p1)):
         res = []
         for dx in range(-dx_max, dx_max + 1):
             lo, hi = max(0, -dx), min(W, 320 - 16 - dx)
@@ -51,7 +51,7 @@ def main():
             res.append((int(d.sum()) / max(1, int(m.sum())), dx, int(d.sum()), int(m.sum())))
         r0 = next(r for r in res if r[1] == 0)
         best = min(res)
-        print(f"{nomc} : {r0[2]} / {r0[3]} pixels differents (dx 0) ; meilleur dx {best[1]} : "
+        print(f"{nomc}: {r0[2]} / {r0[3]} pixels different (dx 0); best dx {best[1]}: "
               f"{best[2]} / {best[3]}")
     d = (fa[:, 16:16 + W] != am).any(-1) & ok
     img = (np.array(Image.open(cap).convert("RGB"))[::2, ::2][:, 16:16 + W] // 2).astype(np.uint8)

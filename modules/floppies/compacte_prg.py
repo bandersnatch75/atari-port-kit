@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Programme compresse (version disquettes : BEAST1M.PRG -> BEAST.PRG sur la disquette 1, docs/disquettes.md) : un PRG qui se
-decompacte au lancement.
+"""Compressed program (floppy version: BEAST1M.PRG -> BEAST.PRG on floppy 1, docs/disquettes.md): a PRG that
+unpacks itself at startup.
 
-Le PRG produit : en-tete GEMDOS (TEXTE = decompacteur + parametres + flux lzm, pas de DONNEES, BSS de quoi tenir le
-programme d'origine, pas de relocation) ; au lancement, le debut du decompacteur recopie sa queue, les parametres et le
-flux en haut de la memoire du programme (sous la pile de depart), y saute ; la queue decompresse le programme d'origine
-(texte, donnees, table de relocation) a sa place (debut du TEXTE), applique la relocation, vide le BSS, corrige la page
-de base (longueurs et adresses des segments), remet la pile de depart et saute au programme : il ne voit pas la
-difference. Decompression : la routine lzm_depack de src/lzm.s (independante de son adresse), assemblee avec le
-decompacteur par vasm (binaire brut).
+The PRG produced: GEMDOS header (TEXT = unpacker + parameters + lzm stream, no DATA, a BSS big enough for the
+original program, no relocation); at startup, the start of the unpacker copies its tail, the parameters and the
+stream to the top of the program's memory (under the starting stack), jumps there; the tail unpacks the original program
+(text, data, relocation table) in its place (start of the TEXT), applies the relocation, clears the BSS, fixes the
+basepage (lengths and addresses of the segments), restores the starting stack and jumps to the program: it does not see the
+difference. Decompression: the routine lzm_depack of src/lzm.s (independent of its address), assembled with the
+unpacker by vasm (raw binary).
 
-Usage : compacte_prg.py ENTREE.PRG SORTIE.PRG
+Usage: compacte_prg.py INPUT.PRG OUTPUT.PRG
 """
 import os
 import re
@@ -25,14 +25,14 @@ VASM = os.path.expanduser("~/Projets/beast-falcon/tools/bin/vasmm68k_mot")
 LZM = os.path.join(RACINE, "build", "lzm")
 
 DECOMPACTEUR = r"""
-; decompacteur (tools-py/compacte_prg.py) : a5 page de base, a4 pile de depart, a6 debut du TEXTE
+; unpacker (tools-py/compacte_prg.py): a5 basepage, a4 starting stack, a6 start of the TEXT
 debut:
-	move.l	4(sp),a5			; page de base
-	move.l	sp,a4				; pile de depart (4(sp) : la page de base, pour le programme)
+	move.l	4(sp),a5			; basepage
+	move.l	sp,a4				; starting stack (4(sp): the basepage, for the program)
 	lea	queue(pc),a0
-	move.l	#fin-queue,d0			; octets a recopier (queue, parametres, flux ; au-dela d'un deplacement de 16 bits)
+	move.l	#fin-queue,d0			; bytes to copy (tail, parameters, stream; beyond a 16-bit displacement)
 	move.l	4(a5),d1			; p_hitpa
-	sub.l	#8192,d1			; (sous la pile de depart)
+	sub.l	#8192,d1			; (under the starting stack)
 	sub.l	d0,d1
 	and.w	#-4,d1
 	move.l	d1,a2
@@ -45,17 +45,17 @@ debut:
 	jmp	(a3)
 
 queue:
-	move.l	8(a5),a6			; p_tbase : le programme d'origine y va
+	move.l	8(a5),a6			; p_tbase: the original program goes there
 	lea	param(pc),a0
-	move.l	12(a0),-(sp)			; taille decompressee (texte + donnees + relocation)
+	move.l	12(a0),-(sp)			; decompressed size (text + data + relocation)
 	move.l	a6,-(sp)
-	pea	flux+12(pc)			; (apres "LZM1", taille, ecart : tout pres, avant le flux)
+	pea	flux+12(pc)			; (after "LZM1", size, gap: close by, before the stream)
 	bsr	_lzm_depack
 	lea	12(sp),sp
 	lea	param(pc),a0
 	move.l	a6,a1
 	add.l	(a0),a1
-	add.l	4(a0),a1			; table de relocation
+	add.l	4(a0),a1			; relocation table
 	move.l	a6,d2
 	move.l	(a1)+,d1
 	beq.s	.bss
@@ -72,7 +72,7 @@ queue:
 .ad:	add.l	d1,a2
 	add.l	d2,(a2)
 	bra.s	.rl
-.bss:	lea	param(pc),a0			; BSS a zero (la table de relocation y etait)
+.bss:	lea	param(pc),a0			; BSS cleared (the relocation table was there)
 	move.l	a6,a1
 	add.l	(a0),a1
 	add.l	4(a0),a1
@@ -81,7 +81,7 @@ queue:
 .z:	clr.b	(a1)+
 	subq.l	#1,d0
 	bne.s	.z
-.bp:	move.l	(a0),d0				; page de base : segments du programme d'origine
+.bp:	move.l	(a0),d0				; basepage: segments of the original program
 	move.l	d0,12(a5)			; p_tlen
 	add.l	a6,d0
 	move.l	d0,16(a5)			; p_dbase
@@ -96,7 +96,7 @@ queue:
 
 
 def depack_source():
-    """La routine _lzm_depack de src/lzm.s (jusqu'a la routine suivante)."""
+    """The routine _lzm_depack of src/lzm.s (up to the next routine)."""
     s = open(os.path.join(RACINE, "src", "lzm.s")).read()
     a = s.index("_lzm_depack:")
     b = s.index("; ----", a)
@@ -124,11 +124,11 @@ def main():
                        check=True, cwd=t)
         texte = open(os.path.join(t, "s.bin"), "rb").read()
     texte += bytes(len(texte) & 1)
-    besoin = tl + dl + max(bl, len(reloc))      # (le programme d'origine, sa table de relocation, son BSS)
+    besoin = tl + dl + max(bl, len(reloc))      # (the original program, its relocation table, its BSS)
     bss = max(0, besoin - len(texte)) + 256
     out = struct.pack(">HIIIIIIH", 0x601A, len(texte), 0, bss, 0, 0, flags, 0) + texte + struct.pack(">I", 0)
     open(sortie, "wb").write(out)
-    print(f"{os.path.basename(sortie)} : {len(d)} -> {len(out)} octets")
+    print(f"{os.path.basename(sortie)}: {len(d)} -> {len(out)} bytes")
 
 
 if __name__ == "__main__":

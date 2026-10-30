@@ -1,27 +1,27 @@
-; son_tt.i - son du TT : pas de DSP ni de matrice ; le 68030 fait le travail de Paula (son.a56 sur
-; le Falcon). Le lecteur original tourne comme sur le Falcon (son_tick, 50 ticks par seconde) ;
-; a chaque VBL, tt_son_mixer reechantillonne les 8 voix actives (registres de la fausse Paula :
-; adresse, longueur, periode, volume ; a la fin d'un segment, la boucle = les registres actuels,
-; comme Paula) et les mixe (voix 0, 3, 4, 7 a gauche ; 1, 2, 5, 6 a droite) dans un anneau que le
-; son DMA du TT lit en boucle (8 bits signes, stereo, 12517 Hz). L'anneau est rempli jusqu'a
-; TT_AVANCE trames devant la position de lecture du DMA (comme CIBLE dans son.a56).
+; son_tt.i - the TT's sound: no DSP nor matrix; the 68030 does Paula's work (son.a56 on
+; the Falcon). The original player runs as on the Falcon (son_tick, 50 ticks per second);
+; at each VBL, tt_son_mixer resamples the 8 active voices (registers of the fake Paula:
+; address, length, period, volume; at the end of a segment, the loop = the current registers,
+; like Paula) and mixes them (voices 0, 3, 4, 7 on the left; 1, 2, 5, 6 on the right) into a ring that the
+; TT's DMA sound reads in a loop (signed 8 bits, stereo, 12517 Hz). The ring is filled up to
+; TT_AVANCE frames ahead of the read position of the DMA (like CIBLE in son.a56).
 ;
-; Voix : VX_POS = octet courant, VX_REM = octets avant la fin du segment, VX_FRAC (mot bas) =
-; position fine (16 bits). Volume : table tt_vol (echantillon x volume / 64 : pleine echelle par
-; voix, comme Paula ; 8 bits : plus fort que la moitie du DSP), somme ecretee (tt_ecret).
+; Voices: VX_POS = current byte, VX_REM = bytes before the end of the segment, VX_FRAC (low word) =
+; fine position (16 bits). Volume: table tt_vol (sample x volume / 64: full scale per
+; voice, like Paula; 8 bits: louder than half of the DSP), sum clipped (tt_ecret).
 
-TT_SON_K	equ	18570689	; pas 16.16 = TT_SON_K / periode (3546895 x 65536 / 12517)
-TT_ANNEAU	equ	2048		; trames de l'anneau DMA (2 octets : gauche, droite)
-TT_AVANCE	equ	500		; trames d'avance visees sur la lecture (40 ms)
-TT_FIN_MAX	equ	8192		; segment plus long : pas de fin pendant un appel (< 2048 x 2,3)
-TT_TAMPONS	equ	4*TT_ANNEAU+65*512+1024	; mots gauche et droite, volumes, ecretage
-TT_DMA_CTRL	equ	$ffff8901	; bit 0 lecture, bit 1 en boucle
-TT_DMA_MODE	equ	$ffff8921	; bits 0-1 : 1 = 12517 Hz ; bit 7 = 0 : stereo
+TT_SON_K	equ	18570689	; 16.16 step = TT_SON_K / period (3546895 x 65536 / 12517)
+TT_ANNEAU	equ	2048		; frames of the DMA ring (2 bytes: left, right)
+TT_AVANCE	equ	500		; frames ahead of the reading aimed at (40 ms)
+TT_FIN_MAX	equ	8192		; longer segment: no end during a call (< 2048 x 2.3)
+TT_TAMPONS	equ	4*TT_ANNEAU+65*512+1024	; left and right words, volumes, clipping
+TT_DMA_CTRL	equ	$ffff8901	; bit 0 play, bit 1 loop
+TT_DMA_MODE	equ	$ffff8921	; bits 0-1: 1 = 12517 Hz; bit 7 = 0: stereo
 
 	section	text
 
-; Memoire (anneau en ST-RAM, tampons et tables en memoire rapide), tables, lecture lancee.
-; Z = 1 si echec (pas de son).
+; Memory (ring in ST-RAM, buffers and tables in fast RAM), tables, playing started.
+; Z = 1 on failure (no sound).
 tt_son_init:
 	move.l	#2*TT_ANNEAU,d0
 	bsr	alloc_stram
@@ -39,9 +39,9 @@ tt_son_init:
 	add.l	#2*TT_ANNEAU,d0
 	move.l	d0,tt_vol
 	add.l	#65*512+512,d0
-	move.l	d0,tt_ecret		; (milieu de la table : somme 0)
-	move.l	tt_vol,a0		; volumes : pour chaque volume 0-64, les 256 octets (non
-	moveq	#0,d2			;  signes en index) -> echantillon signe x volume / 64
+	move.l	d0,tt_ecret		; (middle of the table: sum 0)
+	move.l	tt_vol,a0		; volumes: for each volume 0-64, the 256 bytes (unsigned
+	moveq	#0,d2			;  as an index) -> signed sample x volume / 64
 .v:	moveq	#0,d1
 .o:	move.b	d1,d0
 	ext.w	d0
@@ -54,7 +54,7 @@ tt_son_init:
 	addq.w	#1,d2
 	cmp.w	#65,d2
 	bne.s	.v
-	move.w	#-512,d0		; ecretage : somme -512..511 -> -128..127
+	move.w	#-512,d0		; clipping: sum -512..511 -> -128..127
 .c:	move.w	d0,d1
 	cmp.w	#127,d1
 	ble.s	.c1
@@ -68,7 +68,7 @@ tt_son_init:
 	bne.s	.c
 	bsr	tt_son_silence
 	clr.b	TT_DMA_CTRL.w
-	move.l	tt_anneau,d0		; debut et fin de l'anneau (octets haut, milieu, bas)
+	move.l	tt_anneau,d0		; start and end of the ring (high, middle, low bytes)
 	swap	d0
 	move.b	d0,$ffff8903.w
 	rol.l	#8,d0
@@ -83,7 +83,7 @@ tt_son_init:
 	rol.l	#8,d0
 	move.b	d0,$ffff8913.w
 	move.b	#1,TT_DMA_MODE.w	; 12517 Hz, stereo
-	move.b	#3,TT_DMA_CTRL.w	; lecture en boucle
+	move.b	#3,TT_DMA_CTRL.w	; play in a loop
 	moveq	#1,d0
 .f:	rts
 
@@ -91,7 +91,7 @@ tt_son_fin:
 	clr.b	TT_DMA_CTRL.w
 	rts
 
-; Silence : anneau a zero, voix arretees (changement de banque : le tick est suspendu)
+; Silence: ring at zero, voices stopped (bank change: the tick is suspended)
 tt_son_silence:
 	movem.l	d0/a0,-(sp)
 	move.l	tt_anneau,a0
@@ -107,7 +107,7 @@ tt_son_silence:
 	movem.l	(sp)+,d0/a0
 	rts
 
-; d0.l = trame lue par le DMA (0 a TT_ANNEAU - 1)
+; d0.l = frame read by the DMA (0 to TT_ANNEAU - 1)
 tt_son_lecture:
 	moveq	#0,d0
 	move.b	$ffff8909.w,d0
@@ -120,24 +120,24 @@ tt_son_lecture:
 	and.l	#TT_ANNEAU-1,d0
 	rts
 
-; A chaque VBL (son_vbl, apres les ticks) : les trames qui manquent jusqu'a TT_AVANCE devant la
-; lecture. Detruit tous les registres (son_vbl les sauve).
+; At each VBL (son_vbl, after the ticks): the frames missing up to TT_AVANCE ahead of the
+; reading. Destroys all the registers (son_vbl saves them).
 tt_son_mixer:
 	bsr.s	tt_son_lecture
 	move.l	tt_ecrit,d1
-	move.l	d1,d2			; avance actuelle (ecriture - lecture)
+	move.l	d1,d2			; current lead (writing - reading)
 	sub.l	d0,d2
 	and.l	#TT_ANNEAU-1,d2
 	cmp.l	#TT_AVANCE,d2
 	bls.s	.ok
-	move.l	d0,d1			; l'ecriture est en retard sur la lecture : repartir devant
+	move.l	d0,d1			; the writing is behind the reading: start again ahead
 	moveq	#0,d2
 .ok:	move.l	#TT_AVANCE,d3
-	sub.l	d2,d3			; d3 = N trames a produire
+	sub.l	d2,d3			; d3 = N frames to produce
 	ble	.f
-	move.l	d1,-(sp)		; (debut de l'ecriture)
+	move.l	d1,-(sp)		; (start of the writing)
 	move.l	d3,-(sp)		; (N)
-	move.l	tt_gauche,a0		; tampons a zero
+	move.l	tt_gauche,a0		; buffers at zero
 	move.l	tt_droite,a1
 	move.w	d3,d0
 	subq.w	#1,d0
@@ -149,7 +149,7 @@ tt_son_mixer:
 	moveq	#0,d7
 .voix:	tst.w	VX_ACT(a2)
 	beq.s	.suiv
-	tst.w	VX_DEP(a2)		; depart : du debut (adresse et longueur prises au DMACON)
+	tst.w	VX_DEP(a2)		; start: from the beginning (address and length taken at the DMACON)
 	beq.s	.cote
 	clr.w	VX_DEP(a2)
 	move.l	VX_DEB(a2),VX_POS(a2)
@@ -169,18 +169,18 @@ tt_son_mixer:
 	cmp.w	#SON_NV,d7
 	bne.s	.voix
 	move.l	(sp)+,d3		; N
-	move.l	(sp)+,d1		; ecriture
-	move.l	d1,d0			; position suivante
+	move.l	(sp)+,d1		; writing
+	move.l	d1,d0			; next position
 	add.l	d3,d0
 	and.l	#TT_ANNEAU-1,d0
 	move.l	d0,tt_ecrit
-	move.l	tt_anneau,a0		; gauche, droite ecretes -> anneau (avec le retour au debut)
+	move.l	tt_anneau,a0		; left, right clipped -> ring (with the wrap to the start)
 	lea	(a0,d1.l*2),a1
 	move.l	tt_gauche,a4
 	move.l	tt_droite,a5
 	move.l	tt_ecret,a6
 	move.l	#TT_ANNEAU,d2
-	sub.l	d1,d2			; trames avant la fin de l'anneau
+	sub.l	d1,d2			; frames before the end of the ring
 .m:	move.l	d3,d4
 	cmp.l	d2,d4
 	bls.s	.m1
@@ -192,7 +192,7 @@ tt_son_mixer:
 	move.w	(a5)+,d0
 	move.b	(a6,d0.w),(a1)+
 	dbra	d4,.e
-	move.l	a0,a1			; la suite au debut de l'anneau
+	move.l	a0,a1			; the rest at the start of the ring
 	move.l	#TT_ANNEAU,d2
 	tst.l	d3
 	bne.s	.m
@@ -200,10 +200,10 @@ tt_son_mixer:
 .cotes:	dc.b	0,1,1,0,0,1,1,0
 	even
 
-; Une voix : a2 = voix, a3 = ses registres (adresse.l, longueur.w en mots, periode.w,
-; volume.w), a6 = tampon de son cote (mots), d3.l = N trames -> ajoutees au tampon.
+; One voice: a2 = voice, a3 = its registers (address.l, length.w in words, period.w,
+; volume.w), a6 = buffer of its side (words), d3.l = N frames -> added to the buffer.
 tt_voix:
-	moveq	#0,d1			; pas 16.16 : d4 = partie entiere, d5 = fraction
+	moveq	#0,d1			; 16.16 step: d4 = integer part, d5 = fraction
 	move.w	6(a3),d1
 	cmp.w	#SON_PER_MIN,d1
 	bhs.s	.per
@@ -227,10 +227,10 @@ tt_voix:
 	move.w	VX_FRAC+2(a2),d6
 .seg:	tst.l	d3
 	beq	.fini
-	move.l	d3,d1			; d1 = trames de ce morceau : jusqu'a la fin du segment ou N
+	move.l	d3,d1			; d1 = frames of this piece: up to the end of the segment or N
 	cmp.l	#TT_FIN_MAX,d2
 	bhs.s	.k
-	move.l	d2,d0			; ceil(((rem << 16) - fraction) / pas)
+	move.l	d2,d0			; ceil(((rem << 16) - fraction) / step)
 	swap	d0
 	clr.w	d0
 	moveq	#0,d1
@@ -250,8 +250,8 @@ tt_voix:
 	move.l	d2,-(sp)
 	move.w	d1,d2
 	subq.w	#1,d2
-	moveq	#0,d0			; (index non signe de la table : octet bas seulement)
-	moveq	#0,d7			; octets avances dans le segment
+	moveq	#0,d0			; (unsigned index of the table: low byte only)
+	moveq	#0,d7			; bytes advanced in the segment
 .t:	move.b	(a4,d7.l),d0
 	move.w	(a5,d0.w*2),d1
 	add.w	d1,(a6)+
@@ -262,8 +262,8 @@ tt_voix:
 	add.l	d7,a4
 	sub.l	d7,d2
 	bgt.s	.seg
-.recharge:				; fin du segment : la boucle (registres actuels), avec ce qui
-	neg.l	d2			;  a ete lu au-dela
+.recharge:				; end of the segment: the loop (current registers), with what
+	neg.l	d2			;  was read beyond
 	move.l	(a3),a4
 	moveq	#0,d0
 	move.w	4(a3),d0
@@ -281,10 +281,10 @@ tt_voix:
 	rts
 
 	section	bss
-tt_anneau:	ds.l	1		; anneau DMA (ST-RAM)
-tt_ecrit:	ds.l	1		; prochaine trame a ecrire
-tt_gauche:	ds.l	1		; mots des voix de gauche, de droite (N trames)
+tt_anneau:	ds.l	1		; DMA ring (ST-RAM)
+tt_ecrit:	ds.l	1		; next frame to write
+tt_gauche:	ds.l	1		; words of the left, right voices (N frames)
 tt_droite:	ds.l	1
-tt_vol:		ds.l	1		; 65 x 256 mots
-tt_ecret:	ds.l	1		; milieu de la table d'ecretage
+tt_vol:		ds.l	1		; 65 x 256 words
+tt_ecret:	ds.l	1		; middle of the clipping table
 	section	text

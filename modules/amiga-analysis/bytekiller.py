@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Decompresseur ByteKiller, transcription de la routine du bootblock de Beast ($60070).
+"""ByteKiller decompressor, a transcription of the routine of Beast's bootblock ($60070).
 
-Format (lu a l'envers, mots longs big-endian) :
-  +0 : distance jusqu'a la fin des donnees compressees
-  fin-4 : taille decompressee ; fin-8 : checksum (EOR) ; fin-12 : premier mot de bits
-La sortie est ecrite de la fin vers le debut.
+Format (read backwards, big-endian long words):
+  +0: distance to the end of the compressed data
+  end-4: decompressed size; end-8: checksum (EOR); end-12: first word of bits
+The output is written from the end towards the start.
 """
 import struct
 import sys
@@ -20,7 +20,7 @@ class _Bits:
 
 
 def decrunch(data, start=0):
-    """Decompresse le bloc ByteKiller commencant a `start`. Retourne (octets, checksum_ok)."""
+    """Decompresses the ByteKiller block starting at `start`. Returns (bytes, checksum_ok)."""
     end = start + struct.unpack(">I", data[start:start + 4])[0]
     src = _Bits(data, end)
     size = src.long()
@@ -31,7 +31,7 @@ def decrunch(data, start=0):
     chk ^= bits
 
     def getbit():
-        # lsr.l #1,d0 ; si d0 devient nul, recharger un mot long (avec bit sentinelle)
+        # lsr.l #1,d0; if d0 becomes zero, reload a long word (with a sentinel bit)
         nonlocal bits, chk
         b = bits & 1
         bits >>= 1
@@ -51,25 +51,25 @@ def decrunch(data, start=0):
     while dst > 0:
         if not getbit():
             if not getbit():
-                # 00 : 1 a 8 octets litteraux
+                # 00: 1 to 8 literal bytes
                 n = getbits(3) + 1
             else:
-                # 01 : copie de 2 octets, distance sur 8 bits
+                # 01: copy of 2 bytes, 8-bit distance
                 off = getbits(8)
                 dst = _copy(out, dst, off, 2)
                 continue
         else:
             t = getbits(2)
             if t == 3:
-                # 111 : 9 a 264 octets litteraux
+                # 111: 9 to 264 literal bytes
                 n = getbits(8) + 9
             elif t < 2:
-                # 100 / 101 : copie de 3 ou 4 octets, distance sur 9 ou 10 bits
+                # 100 / 101: copy of 3 or 4 bytes, 9 or 10-bit distance
                 off = getbits(9 + t)
                 dst = _copy(out, dst, off, t + 3)
                 continue
             else:
-                # 110 : copie de N+1 octets (N sur 8 bits), distance sur 12 bits
+                # 110: copy of N+1 bytes (8-bit N), 12-bit distance
                 n = getbits(8)
                 off = getbits(12)
                 dst = _copy(out, dst, off, n + 1)
@@ -91,6 +91,6 @@ if __name__ == "__main__":
     data = open(sys.argv[1], "rb").read()
     start = int(sys.argv[2], 0) if len(sys.argv) > 2 else 0
     res, ok = decrunch(data, start)
-    print(f"{len(res)} octets, checksum {'OK' if ok else 'ERREUR'}", file=sys.stderr)
+    print(f"{len(res)} bytes, checksum {'OK' if ok else 'ERROR'}", file=sys.stderr)
     if len(sys.argv) > 3:
         open(sys.argv[3], "wb").write(res)

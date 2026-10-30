@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Reconstruit la memoire Amiga (512 Ko chip) au moment ou le loader saute au jeu ($1e986).
+"""Rebuilds the Amiga memory (512 KB chip) at the moment the loader jumps to the game ($1e986).
 
-Les fichiers de assets/extracted/ sont places dans l'ordre de chargement du loader.
-Usage : memimage.py  -> ecrit assets/extracted/mem_jeu.bin
+The files of assets/extracted/ are placed in the load order of the loader.
+Usage: memimage.py  -> writes assets/extracted/mem_jeu.bin
 """
 import os
 
@@ -10,7 +10,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 EXTRACTED = os.path.join(ROOT, "assets", "extracted")
 MEM_SIZE = 0x80000
 
-# (adresse, fichier) dans l'ordre de chargement
+# (address, file) in load order
 LOAD_ORDER = [
     (0x00008, "boot_0008.bin"),
     (0x68000, "loader_68000.bin"),

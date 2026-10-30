@@ -1,5 +1,5 @@
 ; rastest.s - tests of the Videl "raster" effects on a real Falcon (test tool, not the game;
-; Hatari does not render them: docs/experience-copper.md). docs/hardware-tests.md, section R.
+; Hatari does not render them: the kit's modules/hardware-tests/copper-experiment.md). docs/hardware-tests.md, section R.
 ;
 ; Keys 1 to 6 (row of digits, unshifted, or numeric keypad): test; Esc: exit. The number of
 ; the test is shown at the top left (as many small white squares). MFP Timer B interrupt in

@@ -1,10 +1,10 @@
 *=======================================================*
-*	Version disquettes (docs/disquettes.md) : changement de disquette dans le lecteur A:. Le TOS repere un
-*	changement par son VBL (flopvbl, ligne de protection en ecriture), qui ne tourne pas pendant le jeu (le VBL
-*	est celui d'AGT) : le GEMDOS garderait le repertoire et la FAT de la disquette precedente. disque_changement
-*	lui fait croire a un changement certain (methode de l'Atari Compendium, "forcing a media change") :
-*	hdv_mediach repond 2 (change) pour A:, hdv_rw -14 (E_CHNG), hdv_bpb remet les vecteurs et appelle le vrai ;
-*	un Dfree sur A: declenche la relecture. A appeler en superviseur.
+*	Floppy version (docs/disquettes.md): floppy change in drive A:. The TOS spots a
+*	change through its VBL (flopvbl, write protect line), which does not run during the game (the VBL
+*	is AGT's): the GEMDOS would keep the directory and the FAT of the previous floppy. disque_changement
+*	makes it believe in a certain change (method of the Atari Compendium, "forcing a media change"):
+*	hdv_mediach answers 2 (changed) for A:, hdv_rw -14 (E_CHNG), hdv_bpb puts the vectors back and calls the real one;
+*	a Dfree on A: triggers the reread. To call in supervisor mode.
 *-------------------------------------------------------*
 
 	.globl	_disque_changement
@@ -16,7 +16,7 @@ hdv_mediach	=	$47e
 	.text
 
 ; --------------------------------------------------------------
-; void disque_changement() : le GEMDOS relira la disquette du lecteur A: a son prochain acces
+; void disque_changement(): the GEMDOS will read the floppy of drive A: again at its next access
 ; --------------------------------------------------------------
 _disque_changement:
 	movem.l	d2/a2,-(sp)
@@ -26,21 +26,21 @@ _disque_changement:
 	move.l	#nouveau_bpb,hdv_bpb.w
 	move.l	#nouveau_rw,hdv_rw.w
 	move.l	#nouveau_mch,hdv_mediach.w
-	move.w	#1,-(sp)			; Dfree(tampon, lecteur 1 = A:)
+	move.w	#1,-(sp)			; Dfree(buffer, drive 1 = A:)
 	pea	dfree_tampon
 	move.w	#$36,-(sp)
 	trap	#1
 	addq.l	#8,sp
-	move.l	ancien_bpb,hdv_bpb.w		; (deja remis par nouveau_bpb si le GEMDOS l'a appele)
+	move.l	ancien_bpb,hdv_bpb.w		; (already put back by nouveau_bpb if the GEMDOS called it)
 	move.l	ancien_rw,hdv_rw.w
 	move.l	ancien_mch,hdv_mediach.w
 	movem.l	(sp)+,d2/a2
 	rts
 
 nouveau_mch:
-	tst.w	4(sp)				; lecteur A: ?
+	tst.w	4(sp)				; drive A:?
 	bne.s	.autre
-	moveq	#2,d0				; change
+	moveq	#2,d0				; changed
 	rts
 .autre:	move.l	ancien_mch,-(sp)
 	rts

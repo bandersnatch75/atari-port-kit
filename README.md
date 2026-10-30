@@ -1,50 +1,51 @@
 # atari-port-kit
 
-Framework personnel pour porter des jeux vers l'Atari Falcon030, le TT030 et les Falcon
-acceleres (CT60), en assembleur 68030, verifies sous Hatari. Issu du portage de Shadow of the
-Beast (`~/Projets/beast-falcon`, version 0.3) ; depuis la 0.2, aussi les enseignements de ses
-versions STE (AGT, C++ : `~/Projets/beast-ste`, 4 Mo ; `~/Projets/beast-ste-1m`, 1 Mo sur 3
-disquettes).
+Personal framework to port games to the Atari Falcon030, the TT030 and accelerated Falcons
+(CT60), in 68030 assembler, checked under Hatari. From the port of Shadow of the
+Beast (`~/Projets/beast-falcon`, version 0.3); since 0.2, also the lessons of its
+STE versions (AGT, C++: `~/Projets/beast-ste`, 4 MB; `~/Projets/beast-ste-1m`, 1 MB on 3
+floppies).
 
-| | contenu |
+| | content |
 |---|---|
-| `FRAMEWORK.md` | **la methode** : principes, phases, reperes chiffres, pieges, collaboration avec Claude |
-| `new-port.sh` | cree un projet a partir du modele |
-| `template/` | le squelette d'un projet : socle 68030 teste, scripts Hatari, outils, docs modeles |
-| `modules/` | code eprouve dans Beast mais encore lie a lui : a adapter (voir leur README) |
-| `skill/atari-port/` | skill Claude Code (installe dans `~/.claude/skills/atari-port`) |
-| `CHANGELOG.md` | evolution du kit |
+| `FRAMEWORK.md` | **the method**: principles, phases, measured figures, traps, working with Claude |
+| `new-port.sh` | creates a project from the template |
+| `template/` | the skeleton of a project: tested 68030 base, Hatari scripts, tools, template docs |
+| `modules/` | code proven in Beast but still tied to it: to adapt (see their README) |
+| `skill/atari-port/` | Claude Code skill (installed in `~/.claude/skills/atari-port`) |
+| `migrate/` | renaming a project created before 0.3 (French names) to the English skeleton |
+| `CHANGELOG.md` | history of the kit |
 
-## Demarrer
+## Getting started
 
 ```bash
-TOOLS=~/Projets/beast-falcon ~/Projets/atari-port-kit/new-port.sh ~/Projets/xxx-falcon "Titre" XXX
+TOOLS=~/Projets/beast-falcon ~/Projets/atari-port-kit/new-port.sh ~/Projets/xxx-falcon "Title" XXX
 cd ~/Projets/xxx-falcon && make && scripts/shot.sh DEMO.PRG 400
 ```
-(`TOOLS` : reprend les outils compiles d'un autre portage ; sans lui, `setup-tools.sh` les
-telecharge et les compile : vasm, vlink, a56, EmuTOS, venv Python.)
+(`TOOLS`: reuses the tools built by another port; without it, `setup-tools.sh` downloads
+and builds them: vasm, vlink, a56, EmuTOS, Python venv.)
 
-## Le squelette (template/)
+## The skeleton (template/)
 
-- `src/falcon.i` : demarrage, mode video (RGB/VGA converti), ecrans (marges VGA, TT, memoire
-  rapide), `show_screen`, `vsync`, `clock50` (logique a 50 Hz partout), TT basse, caches
-  68040/68060, cookies. Fenetre recopiee parametrable (`WIN_X0`, `WIN_W`, `WIN_H`).
-- `src/ikbd.i` : clavier, joystick (IKBD direct), joypad Jaguar/STE du port A ; `controls_read`
-  (commandes du tick, relevees aussi a chaque VBL : un appui bref n'est pas perdu).
-- `src/lzb.i` : chargement + decompression sur place des .DAT (`tools-c/lzb.c`).
-- `src/demo.s` : modele de boucle de jeu (ticks de 50 Hz, rendu separe, AUTOTEST, FREEZE).
-- `src/utils/` : `BANCMEM.PRG` (debits memoire), `RASTEST.PRG` (rasters du Videl).
-- `scripts/` : `run`, `shot`, `series`, `keytest`, `freeze`, `bench`, `memtrace`, `sound`,
+- `src/falcon.i`: startup, video mode (RGB/VGA converted), screens (VGA margins, TT, fast
+  RAM), `show_screen`, `vsync`, `clock50` (logic at 50 Hz everywhere), TT low, 68040/68060
+  caches, cookies. Copied window configurable (`WIN_X0`, `WIN_W`, `WIN_H`).
+- `src/ikbd.i`: keyboard, joystick (direct IKBD), Jaguar/STE joypad of port A; `controls_read`
+  (controls of the tick, also read at each VBL: a short press is not lost).
+- `src/lzb.i`: loading + in-place decompression of the .DAT files (`tools-c/lzb.c`).
+- `src/demo.s`: model of the game loop (50 Hz ticks, separate rendering, AUTOTEST, FREEZE).
+- `src/utils/`: `BANCMEM.PRG` (memory throughput), `RASTEST.PRG` (Videl rasters).
+- `scripts/`: `run`, `shot`, `series`, `keytest`, `freeze`, `bench`, `memtrace`, `sound`,
   `kit-test`, `amiga`, `setup-tools`, `hatari-common` (Falcon, `MONITOR=vga`, `MACHINE=tt`,
   `CPULEVEL=6`, `MEMSIZE=4`).
-- `tools-py/` : `compare_png`, `avi_sound`, `dsp` (a56 -> Dsp_ExecProg), `c2p_gen`, `planar`,
-  `bitview`, `disasm`, `make_demo` (modele de convertisseur de donnees).
-- `docs/` : `hardware-tests.md` (tests generiques du socle), `analysis.md`, `decisions.md`.
-- `CLAUDE.md`, `readme.txt` : modeles (`{{...}}` a remplir).
+- `tools-py/`: `compare_png`, `avi_sound`, `dsp` (a56 -> Dsp_ExecProg), `c2p_gen`, `planar`,
+  `bitview`, `disasm`, `make_demo` (model of a data converter).
+- `docs/`: `hardware-tests.md` (generic tests of the base), `analysis.md`, `decisions.md`.
+- `CLAUDE.md`, `readme.txt`: templates (`{{...}}` to fill in).
 
-Depuis la 0.3, le squelette est en anglais (noms, commentaires, scripts, docs modeles) : un
-projet peut se publier tel quel. La methode (`FRAMEWORK.md`), les modules et le skill restent en
-francais. Projet cree avant la 0.3 : `migrate/README.md` (renommage outille, verifie au md5).
+Since 0.3 the skeleton is in English (names, comments, scripts, template docs): a project can
+be published as it is; since 0.4 the whole kit is (method, modules, skill). Project created
+before 0.3: `migrate/README.md` (tooled renaming, checked by md5).
 
-Verifie le 2026-10-11 (Hatari 2.6.1, EmuTOS 1.4) : Falcon RGB et VGA, TT, fenetre 288 et 320 px,
-captures `freeze.sh` identiques d'un lancement a l'autre ; `BANCMEM` et `RASTEST` assembles.
+Checked on 2026-10-11 (Hatari 2.6.1, EmuTOS 1.4): Falcon RGB and VGA, TT, 288 and 320 px windows,
+`freeze.sh` captures identical from one run to the next; `BANCMEM` and `RASTEST` assembled.

@@ -1,16 +1,16 @@
-; son.i - son du jeu (docs/son.md) : le lecteur de David Whittaker de l'original (code 68000,
-; musique et echantillons : son_plaine.bin) tourne tel quel sur le 68030, ses ecritures dans
-; Paula (la puce son de l'Amiga) allant dans une fausse Paula en memoire ; a chaque VBL, l'etat
-; des voix part au DSP (son.a56), qui imite Paula et sort le son.
+; son.i - the game's sound (docs/son.md): David Whittaker's player of the original (68000 code,
+; music and samples: son_plaine.bin) runs as it is on the 68030, its writes into
+; Paula (the Amiga's sound chip) going to a fake Paula in memory; at each VBL, the state
+; of the voices goes to the DSP (son.a56), which imitates Paula and outputs the sound.
 ;
-; son_init / son_fin (superviseur), son_musique (d0.w = morceau), son_bruitage (d0.w = code de
-; l'original : voix x $100 + numero), son_arret : demandes traitees a la VBL suivante, comme les
-; appels $500, $538 et $51c de l'original. son_banque (d0.w = SON_B_PLAINE, SON_B_FIN) : change
-; de lecteur (l'original charge un autre fichier en $500), hors interruption ; son_fini passe a 1
-; a la fin du morceau (le lecteur coupe ses voix).
+; son_init / son_fin (supervisor), son_musique (d0.w = tune), son_bruitage (d0.w = code of
+; the original: voice x $100 + number), son_arret: requests handled at the next VBL, like the
+; calls $500, $538 and $51c of the original. son_banque (d0.w = SON_B_PLAINE, SON_B_FIN): changes
+; the player (the original loads another file at $500), outside the interrupt; son_fini goes to 1
+; at the end of the tune (the player cuts its voices).
 ;
-; -DSON_SEPARE=0 : comme l'Amiga, un bruitage prend une des 4 voix a la musique. Par defaut,
-; voix separees : les bruitages ont leurs propres voix (4-7 du DSP), la musique continue.
+; -DSON_SEPARE=0: like the Amiga, a sound effect takes one of the 4 voices from the music. By default,
+; separate voices: the sound effects have their own voices (4-7 of the DSP), the music goes on.
 
 	ifnd	SON_SEPARE
 SON_SEPARE	equ	1
@@ -19,23 +19,23 @@ SON_SEPARE	equ	1
 	include	"son_banques.i"
 	include	"son_dsp.i"
 
-DSP_PBASE	equ	$200		; echantillons residents dans le DSP (PBASE de son.a56)
-SON_NV		equ	8		; voix du DSP
-SON_PER_MIN	equ	124		; periode minimale de Paula (le lecteur ne descend pas plus bas)
-SON_FILE	equ	16		; demandes en attente (puissance de 2)
-HOTE_ISR	equ	$ffffa202	; port hote du DSP : bit 0 mot recu, bit 1 emetteur libre
-HOTE_DATA	equ	$ffffa204	; (mot long : octets 1-3 = le mot de 24 bits)
-; voix (cote 68030)
-VX_ACT		equ	0		; DMA de la voix actif
-VX_DEP		equ	2		; (re)depart depuis le dernier tick
-VX_DEB		equ	4		; debut et longueur (octets) pris au depart (comme Paula)
+DSP_PBASE	equ	$200		; samples resident in the DSP (PBASE of son.a56)
+SON_NV		equ	8		; voices of the DSP
+SON_PER_MIN	equ	124		; Paula's minimum period (the player does not go lower)
+SON_FILE	equ	16		; pending requests (power of 2)
+HOTE_ISR	equ	$ffffa202	; DSP host port: bit 0 word received, bit 1 transmitter free
+HOTE_DATA	equ	$ffffa204	; (long word: bytes 1-3 = the 24-bit word)
+; voices (68030 side)
+VX_ACT		equ	0		; DMA of the voice on
+VX_DEP		equ	2		; (re)started since the last tick
+VX_DEB		equ	4		; start and length (bytes) taken at the start (like Paula)
 VX_LONG		equ	8
-VX_FLUX		equ	12		; voix en flux (echantillon hors de la memoire du DSP)
-VX_POS		equ	14		; voix en flux : octet courant, octets avant la fin du segment
+VX_FLUX		equ	12		; streamed voice (sample outside the DSP's memory)
+VX_POS		equ	14		; streamed voice: current byte, bytes before the end of the segment
 VX_REM		equ	18
-VX_FRAC		equ	22		; position fine (24 bits), comme le DSP
+VX_FRAC		equ	22		; fine position (24 bits), like the DSP
 VX_TAILLE	equ	26
-; banques (son_banques) : image du lecteur, corrections, echantillons residents
+; banks (son_banques): image of the player, patches, resident samples
 BQ_IMAGE	equ	0
 BQ_PATCH	equ	4
 BQ_NB		equ	8
@@ -55,33 +55,33 @@ SON_NB		equ	6
 
 son_init:
 	movem.l	d0-d7/a0-a6,-(sp)
-	tst.w	machine_tt		; TT : pas de DSP ni de matrice : mixage par le 68030
+	tst.w	machine_tt		; TT: no DSP nor matrix: mixing by the 68030
 	beq.s	.falcon			;  (son_tt.i)
 	bsr	tt_son_init
-	beq	.sans			; (pas de memoire : pas de son)
+	beq	.sans			; (no memory: no sound)
 	bra.s	.commun
 .falcon:
-	bsr	matrice_sauver		; (avant le DSP : il se cale sur les trames du port serie)
-	move.w	#$0091,$ffff8930.w	; source : DSP emetteur connecte, 25 MHz, sans poignee de main
-	move.w	#$2000,$ffff8932.w	; destination : convertisseur <- DSP
-	move.b	#SON_DIVISEUR,$ffff8935.w ; 25,175 MHz / 256 / 3 = 32780 Hz
-	move.b	#2,$ffff8937.w		; convertisseur : la matrice
-	clr.w	$ffff8920.w		; une piste stereo
+	bsr	matrice_sauver		; (before the DSP: it locks onto the frames of the serial port)
+	move.w	#$0091,$ffff8930.w	; source: DSP transmitter connected, 25 MHz, no handshake
+	move.w	#$2000,$ffff8932.w	; destination: converter <- DSP
+	move.b	#SON_DIVISEUR,$ffff8935.w ; 25.175 MHz / 256 / 3 = 32780 Hz
+	move.b	#2,$ffff8937.w		; converter: the matrix
+	clr.w	$ffff8920.w		; one stereo track
 	clr.b	$ffff8939.w
 	clr.w	$ffff893a.w
-	clr.w	-(sp)			; Dsp_ExecProg(code, mots, capacite)
+	clr.w	-(sp)			; Dsp_ExecProg(code, words, capacity)
 	move.l	#DSP_SON_WORDS,-(sp)
 	pea	son_dsp_code
 	move.w	#109,-(sp)
 	trap	#14
 	lea	12(sp),sp
 .commun:
-	moveq	#SON_NB-1,d0		; corriger les lecteurs des banques deja lues (les autres :
-.b:	bsr	son_corriger		;  a leur premier usage, son_charger)
+	moveq	#SON_NB-1,d0		; patch the players of the banks already read (the others:
+.b:	bsr	son_corriger		;  at their first use, son_charger)
 	dbra	d0,.b
 	moveq	#SON_B_PLAINE,d0
 	bsr	son_charger
-	move.w	sr,-(sp)		; tick du son a chaque VBL
+	move.w	sr,-(sp)		; sound tick at each VBL
 	or.w	#$0700,sr
 	move.l	$70.w,son_vbl_ancien
 	move.l	#son_vbl,$70.w
@@ -92,19 +92,19 @@ son_init:
 .sans:	movem.l	(sp)+,d0-d7/a0-a6
 	rts
 
-; d0.w = banque : changer de lecteur (hors interruption ; le tick du son est suspendu le temps
-; de charger les echantillons dans le DSP, qui reste silencieux).
+; d0.w = bank: change the player (outside the interrupt; the sound tick is suspended while
+; loading the samples into the DSP, which stays silent).
 son_banque:
-	tst.w	son_actif		; (TT sans memoire pour le son)
+	tst.w	son_actif		; (TT without memory for the sound)
 	beq.s	.f
 	movem.l	d0-d7/a0-a6,-(sp)
 	move.w	#1,son_pause
 	tst.w	machine_tt
 	beq.s	.dsp
-	bsr	tt_son_silence		; TT : anneau a zero, voix arretees
+	bsr	tt_son_silence		; TT: ring at zero, voices stopped
 	bra.s	.ch
 .dsp:	move.w	d0,d1
-	moveq	#3,d0			; DSP : silence
+	moveq	#3,d0			; DSP: silence
 	bsr	dsp_ecrire
 	move.w	d1,d0
 .ch:	bsr	son_charger
@@ -113,8 +113,8 @@ son_banque:
 	rts
 .f:	rts
 
-; d0.w = banque : corriger son lecteur (son_patcher), s'il est en memoire et ne l'est pas deja
-; (banque dans le paquet d'un tableau, ex. l'intro : son_paquet_lu). Preserve les registres.
+; d0.w = bank: patch its player (son_patcher), if it is in memory and not yet patched
+; (bank in the package of a level, e.g. the intro: son_paquet_lu). Preserves the registers.
 son_corriger:
 	movem.l	d0-d7/a0-a4,-(sp)
 	lea	son_corrige,a0
@@ -126,19 +126,19 @@ son_corriger:
 	add.l	d1,a4
 	move.l	BQ_IMAGE(a4),a1
 	move.l	(a1),d1
-	beq.s	.f			; (pas encore lue)
+	beq.s	.f			; (not read yet)
 	st	(a0,d0.w)
 	move.l	d1,a1
 	move.l	BQ_PATCH(a4),a0
 	move.w	BQ_NB(a4),d7
 	subq.w	#1,d7
 	bsr	son_patcher
-	bsr	flush_caches		; code modifie (falcon.i)
+	bsr	flush_caches		; code modified (falcon.i)
 .f:	movem.l	(sp)+,d0-d7/a0-a4
 	rts
 
-; Un paquet vient d'etre lu de a1 a a2 (paquets.i) : les banques qui y sont sont a corriger.
-; Preserve les registres.
+; A package has just been read from a1 to a2 (paquets.i): the banks in it are to be patched.
+; Preserves the registers.
 son_paquet_lu:
 	movem.l	d0/a0/a3-a4,-(sp)
 	lea	son_banques,a4
@@ -157,8 +157,8 @@ son_paquet_lu:
 	movem.l	(sp)+,d0/a0/a3-a4
 	rts
 
-; d0.w = banque : la prendre (voix et demandes remises a zero, lecteur arrete, echantillons
-; residents envoyes au DSP).
+; d0.w = bank: take it (voices and requests reset, player stopped, resident
+; samples sent to the DSP).
 son_charger:
 	bsr	son_corriger
 	mulu	#BQ_TAILLE,d0
@@ -179,12 +179,12 @@ son_charger:
 	clr.w	son_q_lec
 	clr.w	son_q_ecr
 	move.l	son_base,a0
-	jsr	$1c(a0)			; lecteur : tout arreter ($51c)
-	tst.w	machine_tt		; (TT : pas de DSP, les echantillons restent ou ils sont)
+	jsr	$1c(a0)			; player: stop everything ($51c)
+	tst.w	machine_tt		; (TT: no DSP, the samples stay where they are)
 	bne.s	.rien
-	tst.l	BQ_RMOTS(a4)		; (intro : tout en flux, rien a charger)
+	tst.l	BQ_RMOTS(a4)		; (intro: everything streamed, nothing to load)
 	beq.s	.rien
-	moveq	#2,d0			; echantillons residents -> DSP
+	moveq	#2,d0			; resident samples -> DSP
 	bsr	dsp_ecrire
 	move.l	#DSP_PBASE,d0
 	bsr	dsp_ecrire
@@ -204,7 +204,7 @@ son_charger:
 .rien:	rts
 
 son_fin:
-	tst.w	son_actif		; (sortie avant son_init : rien a rendre)
+	tst.w	son_actif		; (exit before son_init: nothing to give back)
 	beq.s	.f
 	clr.w	son_actif
 	move.w	sr,-(sp)
@@ -216,17 +216,17 @@ son_fin:
 	bra	matrice_rendre
 .f:	rts
 
-; Fondu de la musique ($554 ; son_fini passe a 1 a la fin)
+; Fade of the music ($554; son_fini goes to 1 at the end)
 son_fondu:
 	movem.l	d0-d1/a0,-(sp)
 	move.w	#$2000,d0
 	bra.s	son_demande
-; Tout arreter (musique et bruitages : $51c)
+; Stop everything (music and sound effects: $51c)
 son_arret:
 	movem.l	d0-d1/a0,-(sp)
 	move.w	#$4000,d0
 	bra.s	son_demande
-; d0.w = morceau / code du bruitage
+; d0.w = tune / code of the sound effect
 son_musique:
 	movem.l	d0-d1/a0,-(sp)
 	or.w	#$8000,d0
@@ -240,7 +240,7 @@ son_demande:
 	move.w	d0,(a0,d1.w*2)
 	addq.w	#1,d1
 	and.w	#SON_FILE-1,d1
-	cmp.w	son_q_lec,d1		; file pleine : demande perdue
+	cmp.w	son_q_lec,d1		; queue full: request lost
 	beq.s	.f
 	move.w	d1,son_q_ecr
 .f:	movem.l	(sp)+,d0-d1/a0
@@ -250,8 +250,8 @@ son_vbl:
 	movem.l	d0-d7/a0-a6,-(sp)
 	tst.w	son_pause
 	bne.s	.p
-	tst.w	vbl_60			; VGA, TT (60 Hz) : un tick par tick de 50 Hz ecoule (horloge50 ;
-	beq.s	.t			;  2 au plus), donc aucun a une VBL sur 6
+	tst.w	vbl_60			; VGA, TT (60 Hz): one tick per 50 Hz tick elapsed (horloge50;
+	beq.s	.t			;  2 at most), so none at one VBL in 6
 	bsr	clock50
 	move.l	d0,d7
 	sub.l	son_horloge,d7
@@ -261,14 +261,14 @@ son_vbl:
 	cmp.l	#2,d7
 	bls.s	.n
 	moveq	#2,d7
-.n:	move.w	d7,-(sp)		; (son_tick modifie d7)
+.n:	move.w	d7,-(sp)		; (son_tick modifies d7)
 .v:	bsr	son_tick
 	subq.w	#1,(sp)
 	bne.s	.v
 	addq.l	#2,sp
-.mx:	tst.w	machine_tt		; TT : mixage a chaque VBL (son_tt.i)
+.mx:	tst.w	machine_tt		; TT: mixing at each VBL (son_tt.i)
 	beq.s	.p
-	ifd	MESURE_SON		; (mesure : duree du mixage, comptes du Timer A -> prof+4*31)
+	ifd	MESURE_SON		; (measure: duration of the mixing, Timer A counts -> prof+4*31)
 	moveq	#0,d0
 	move.b	$fffffa1f.w,d0
 	move.w	d0,-(sp)
@@ -284,7 +284,7 @@ son_vbl:
 	endif
 	bra.s	.p
 .t:
-	ifd	MESURE_SON		; (mesure : duree du tick, comptes du Timer A -> prof+4*31)
+	ifd	MESURE_SON		; (measure: duration of the tick, Timer A counts -> prof+4*31)
 	moveq	#0,d0
 	move.b	$fffffa1f.w,d0
 	move.w	d0,-(sp)
@@ -303,7 +303,7 @@ son_vbl:
 	move.l	son_vbl_ancien,-(sp)
 	rts
 
-; Un tick : demandes, lecteur ($50e), puis l'etat des voix au DSP.
+; A tick: requests, player ($50e), then the state of the voices to the DSP.
 son_tick:
 .q:	move.w	son_q_lec,d0
 	cmp.w	son_q_ecr,d0
@@ -318,30 +318,30 @@ son_tick:
 	bclr	#15,d0
 	beq.s	.b
 	clr.w	son_fini
-	jsr	(a0)			; morceau ($500)
+	jsr	(a0)			; tune ($500)
 	bra.s	.q
 .b:	bclr	#14,d0
 	beq.s	.b1
-	jsr	$1c(a0)			; tout arreter ($51c)
+	jsr	$1c(a0)			; stop everything ($51c)
 	bra.s	.q
 .b1:	bclr	#13,d0
 	beq.s	.b2
 	clr.w	son_fini
-	jsr	$54(a0)			; fondu de la musique ($554)
+	jsr	$54(a0)			; fade of the music ($554)
 	bra.s	.q
-.b2:	jsr	$38(a0)			; bruitage ($538)
+.b2:	jsr	$38(a0)			; sound effect ($538)
 	bra.s	.q
 .lecteur:
 	move.l	son_base,a0
 	jsr	$e(a0)
-	tst.w	machine_tt		; (TT : les voix sont mixees par tt_son_mixer)
+	tst.w	machine_tt		; (TT: the voices are mixed by tt_son_mixer)
 	bne	.fin_tt
-	moveq	#1,d0			; tick du DSP : il repond N (trames a produire)
+	moveq	#1,d0			; DSP tick: it answers N (frames to produce)
 	bsr	dsp_ecrire
 	bsr	dsp_lire
 	move.l	d0,d6
 	lea	son_voix,a2
-	lea	son_paula+$a0,a3	; registres de la voix (LC.l, LEN.w, PER.w, VOL.w)
+	lea	son_paula+$a0,a3	; registers of the voice (LC.l, LEN.w, PER.w, VOL.w)
 	moveq	#0,d7
 .voix:	tst.w	VX_ACT(a2)
 	bne.s	.act
@@ -349,10 +349,10 @@ son_tick:
 	moveq	#0,d0
 	bsr	dsp_ecrire
 	bra	.suiv
-.act:	moveq	#2,d5			; ctrl : active
+.act:	moveq	#2,d5			; ctrl: active
 	tst.w	VX_DEP(a2)
 	beq.s	.c1
-	bset	#0,d5			; depart : residente ou en flux selon l'echantillon
+	bset	#0,d5			; start: resident or streamed depending on the sample
 	clr.w	VX_FLUX(a2)
 	move.l	VX_DEB(a2),d0
 	sub.l	son_res,d0
@@ -366,14 +366,14 @@ son_tick:
 	bset	#2,d5
 .c2:	move.l	d5,d0
 	bsr	dsp_ecrire
-	cmp.b	#3,d5			; depart d'une voix residente : position de depart
+	cmp.b	#3,d5			; start of a resident voice: starting position
 	bne.s	.pasdep
 	move.l	VX_DEB(a2),d0
 	bsr	son_motph
 	move.l	VX_LONG(a2),d0
 	bsr	dsp_ecrire
 .pasdep:	clr.w	VX_DEP(a2)
-	moveq	#0,d1			; pas = SON_K / periode
+	moveq	#0,d1			; step = SON_K / period
 	move.w	6(a3),d1
 	cmp.w	#SON_PER_MIN,d1
 	bhs.s	.per
@@ -382,8 +382,8 @@ son_tick:
 	divu.l	d1,d0
 	move.l	d0,d4
 	bsr	dsp_ecrire
-	moveq	#0,d0			; volume (0-64) x 2^16 : 1/2 de l'echelle par voix, comme
-	move.w	8(a3),d0		;  Paula (2 voix par cote)
+	moveq	#0,d0			; volume (0-64) x 2^16: 1/2 of the scale per voice, like
+	move.w	8(a3),d0		;  Paula (2 voices per side)
 	cmp.w	#64,d0
 	bls.s	.vol
 	moveq	#64,d0
@@ -391,11 +391,11 @@ son_tick:
 	bsr	dsp_ecrire
 	move.l	VX_FRAC(a2),d0
 	bsr	dsp_ecrire
-	move.l	d4,d1			; fraction + N x pas : C = partie entiere. d2:d1 = pas x N,
-	move.l	d4,d2			;  N < 65536 (trames d'un tick) : deux mulu.w (pas de
-	swap	d2			;  mulu.l 64 bits, absente du 68060)
-	mulu.w	d6,d1			; (pas & $ffff) x N
-	mulu.w	d6,d2			; (pas >> 16) x N, a decaler de 16 bits
+	move.l	d4,d1			; fraction + N x step: C = integer part. d2:d1 = step x N,
+	move.l	d4,d2			;  N < 65536 (frames of a tick): two mulu.w (no
+	swap	d2			;  64-bit mulu.l, missing from the 68060)
+	mulu.w	d6,d1			; (step & $ffff) x N
+	mulu.w	d6,d2			; (step >> 16) x N, to shift by 16 bits
 	move.l	d2,d0
 	swap	d0
 	clr.w	d0
@@ -418,16 +418,16 @@ son_tick:
 	bsr	dsp_ecrire
 	tst.w	VX_FLUX(a2)
 	bne.s	.flux
-	move.l	(a3),d0			; residente : boucle = registres actuels
+	move.l	(a3),d0			; resident: loop = current registers
 	bsr	son_motph
 	moveq	#0,d0
 	move.w	4(a3),d0
 	add.l	d0,d0
 	bsr	dsp_ecrire
 	bra.s	.suiv
-.flux:	move.l	VX_POS(a2),a4		; en flux : C + 1 octets, on avance de C ; 3 octets par
-	move.l	VX_REM(a2),d3		;  mot (le 1er en haut ; 1 acces au port hote pour 3)
-	moveq	#0,d1			; d1 = mot en cours, d2 = octets qu'il attend encore
+.flux:	move.l	VX_POS(a2),a4		; streamed: C + 1 bytes, advancing by C; 3 bytes per
+	move.l	VX_REM(a2),d3		;  word (the 1st at the top; 1 host port access for 3)
+	moveq	#0,d1			; d1 = current word, d2 = bytes it still waits for
 	moveq	#3,d2
 .oct:	lsl.l	#8,d1
 	move.b	(a4),d1
@@ -443,12 +443,12 @@ son_tick:
 	addq.l	#1,a4
 	subq.l	#1,d3
 	bne.s	.oct
-	move.l	(a3),a4			; fin du segment : la boucle (registres actuels)
+	move.l	(a3),a4			; end of the segment: the loop (current registers)
 	moveq	#0,d3
 	move.w	4(a3),d3
 	add.l	d3,d3
 	bra.s	.oct
-.foct:	cmp.w	#3,d2			; mot incomplet : octets en haut, puis envoye
+.foct:	cmp.w	#3,d2			; incomplete word: bytes at the top, then sent
 	beq.s	.fm
 .dec:	lsl.l	#8,d1
 	subq.w	#1,d2
@@ -465,7 +465,7 @@ son_tick:
 	bne	.voix
 .fin_tt:	rts
 
-; d0.l = adresse d'un echantillon resident -> au DSP : mot P, phase (octet dans le mot)
+; d0.l = address of a resident sample -> to the DSP: P word, phase (byte in the word)
 son_motph:
 	sub.l	son_res,d0
 	divu.w	#3,d0
@@ -488,17 +488,17 @@ dsp_lire:
 	and.l	#$ffffff,d0
 	rts
 
-; Corrections du lecteur (son_patch.bin, voir make_assets.py son) : acces a Paula -> son_paula,
-; ecritures de DMACON -> son_dma_*, attente active -> rts ; en voix separees, les bruitages
-; ecrivent dans les voix 4-7 et ne prennent plus la voix de la musique.
-; a0 = corrections, a1 = image, d7.w = nombre - 1. Detruit d0-d1/a2-a3.
+; Patches of the player (son_patch.bin, see make_assets.py son): accesses to Paula -> son_paula,
+; writes to DMACON -> son_dma_*, busy wait -> rts; with separate voices, the sound effects
+; write into voices 4-7 and no longer take the music's voice.
+; a0 = patches, a1 = image, d7.w = count - 1. Destroys d0-d1/a2-a3.
 son_patcher:
 .p:	move.l	(a0)+,d0
 	move.w	(a0)+,d1
 	lea	(a1,d0.l),a2
 	cmp.w	#SONP_ABS_BR,d1
 	bhi.s	.dma
-	move.l	(a2),d0			; adresse absolue
+	move.l	(a2),d0			; absolute address
 	cmp.l	#$bfe001,d0
 	bne.s	.paula
 	move.l	#son_cia,(a2)
@@ -506,7 +506,7 @@ son_patcher:
 .paula:	and.l	#$fff,d0
 	add.l	#son_paula,d0
 	if	SON_SEPARE
-	cmp.w	#SONP_ABS_BR,d1		; base des voix dans le code des bruitages : voix 4-7
+	cmp.w	#SONP_ABS_BR,d1		; base of the voices in the code of the sound effects: voices 4-7
 	bne.s	.pa
 	add.l	#$40,d0
 .pa:
@@ -522,7 +522,7 @@ son_patcher:
 	lea	son_dma_d2,a3
 	cmp.w	#SONP_DMA_D2,d1
 	beq.s	.jsr
-	move.w	#$4e71,6(a2)		; (move.w #$f,abs.l : 8 octets)
+	move.w	#$4e71,6(a2)		; (move.w #$f,abs.l: 8 bytes)
 	lea	son_dma_tout,a3
 	cmp.w	#SONP_DMA_TOUT,d1
 	beq.s	.jsr
@@ -545,9 +545,9 @@ son_patcher:
 .s:	dbra	d7,.p
 	rts
 
-; Ecritures du lecteur dans DMACON : d0.w = valeur (bit 15 : 1 = mettre, 0 = enlever ; bits
-; 0-7 : voix). Comme Paula : une voix mise en marche repart du debut (adresse et longueur de
-; ses registres a cet instant) ; enlevee, elle se tait. Registres preserves.
+; Writes of the player into DMACON: d0.w = value (bit 15: 1 = set, 0 = clear; bits
+; 0-7: voices). Like Paula: a voice started starts again from the beginning (address and length of
+; its registers at that moment); cleared, it goes silent. Registers preserved.
 son_dma_d1:
 	move.l	d0,-(sp)
 	move.w	d1,d0
@@ -556,7 +556,7 @@ son_dma_d2:
 	move.l	d0,-(sp)
 	move.w	d2,d0
 	if	SON_SEPARE
-	lsl.b	#4,d0			; bruitages : voix 4-7
+	lsl.b	#4,d0			; sound effects: voices 4-7
 	endif
 	bra.s	son_dma
 son_dma_tout:
@@ -564,7 +564,7 @@ son_dma_tout:
 	move.w	#$ff,d0
 	bra.s	son_dma
 son_dma_fin:
-	move.w	#1,son_fini		; fin du morceau
+	move.w	#1,son_fini		; end of the tune
 	move.l	d0,-(sp)
 	moveq	#$f,d0
 son_dma:
@@ -597,7 +597,7 @@ son_dma:
 	move.l	(sp)+,d0
 	rts
 
-; Matrice son du Falcon : registres sauves a l'init, rendus a la fin
+; Falcon sound matrix: registers saved at init, given back at the end
 matrice_sauver:
 	lea	son_matrice,a0
 	move.w	$ffff8930.w,(a0)+
@@ -620,11 +620,11 @@ matrice_rendre:
 	rts
 
 	section	bss
-son_corrige:	ds.b	SON_NB		; lecteur de la banque corrige (son_patcher)
+son_corrige:	ds.b	SON_NB		; player of the bank patched (son_patcher)
 	section	data
 	even
-; (BQ_IMAGE : adresse du pointeur de l'image ; beast.s, -DSON_RESIDENT : pointeurs dat_son_*
-; remplis par la lecture de RESIDENT.DAT, paquets.i ; sinon images dans le programme)
+; (BQ_IMAGE: address of the pointer to the image; beast.s, -DSON_RESIDENT: pointers dat_son_*
+; filled by reading RESIDENT.DAT, paquets.i; otherwise images in the program)
 son_banques:	dc.l	dat_son_plaine,son_patch_plaine
 	dc.w	SON_PLAINE_PATCH_NB
 	dc.l	SON_PLAINE_RES_DEBUT,SON_PLAINE_RES_FIN,SON_PLAINE_RES_MOTS
@@ -650,17 +650,17 @@ dat_son_intro:	dc.l	son_img_intro
 dat_son_puits:	dc.l	son_img_puits
 dat_son_chateau: dc.l	son_img_chateau
 dat_son_jetpack: dc.l	son_img_jetpack
-son_img_plaine:	incbin	"son_plaine.bin"	; lecteur, musique et echantillons de la plaine
+son_img_plaine:	incbin	"son_plaine.bin"	; player, music and samples of the plain
 	even
-son_img_fin:	incbin	"son_fin.bin"	; ecran de fin de partie ($386b8)
+son_img_fin:	incbin	"son_fin.bin"	; end of game screen ($386b8)
 	even
-son_img_intro:	incbin	"son_intro.bin"	; intro (loader : $500), sans echantillons residents
+son_img_intro:	incbin	"son_intro.bin"	; intro (loader: $500), without resident samples
 	even
-son_img_puits:	incbin	"son_puits.bin"	; souterrain du puits ($38630)
+son_img_puits:	incbin	"son_puits.bin"	; underground of the well ($38630)
 	even
-son_img_chateau: incbin	"son_chateau.bin" ; chateau ($38698 ; instruments trop grands pour le DSP :
-	even				;  tout en flux, comme l'intro)
-son_img_jetpack: incbin	"son_jetpack.bin" ; niveau du jetpack, zone 8 ($386f8)
+son_img_chateau: incbin	"son_chateau.bin" ; castle ($38698; instruments too large for the DSP:
+	even				;  everything streamed, like the intro)
+son_img_jetpack: incbin	"son_jetpack.bin" ; jetpack level, zone 8 ($386f8)
 	even
 	endif
 son_patch_plaine: incbin	"son_plaine_patch.bin"
@@ -675,20 +675,20 @@ son_dsp_code:	incbin	"son.dsp"
 
 	section	bss
 son_actif:	ds.w	1
-son_pause:	ds.w	1		; tick suspendu (changement de banque)
-son_fini:	ds.w	1		; morceau termine
-son_res_long:	ds.l	1		; taille des echantillons residents
+son_pause:	ds.w	1		; tick suspended (bank change)
+son_fini:	ds.w	1		; tune finished
+son_res_long:	ds.l	1		; size of the resident samples
 son_base:	ds.l	1
-son_res:	ds.l	1		; debut des echantillons residents (dans l'image)
+son_res:	ds.l	1		; start of the resident samples (in the image)
 son_vbl_ancien:	ds.l	1
-son_horloge:	ds.l	1		; (VGA) horloge50 au dernier tick du lecteur
+son_horloge:	ds.l	1		; (VGA) horloge50 at the last tick of the player
 son_q_lec:	ds.w	1
 son_q_ecr:	ds.w	1
 son_q:		ds.w	SON_FILE
 son_voix:	ds.b	SON_NV*VX_TAILLE
-son_paula:	ds.b	$a0+16*SON_NV	; fausse Paula : registres AUDx en +$a0 (8 voix)
-son_cia:	ds.w	1		; octet factice ($bfe001 : filtre / voyant)
+son_paula:	ds.b	$a0+16*SON_NV	; fake Paula: AUDx registers at +$a0 (8 voices)
+son_cia:	ds.w	1		; dummy byte ($bfe001: filter / LED)
 son_matrice:	ds.w	7
 	section	text
 
-	include	"son_tt.i"		; (TT : mixage par le 68030)
+	include	"son_tt.i"		; (TT: mixing by the 68030)

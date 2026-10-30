@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Sons de l'original : fait tourner le pilote son du jeu ($500, code 68000 en chip RAM) dans un
-emulateur 68000 (machine68k), journalise ses ecritures dans les registres Paula a chaque tick
-(50 Hz) et rend le resultat en WAV (Paula simulee) pour l'ecouter.
+"""Sounds of the original: runs the game's sound driver ($500, 68000 code in chip RAM) in a
+68000 emulator (machine68k), logs its writes into the Paula registers at each tick
+(50 Hz) and renders the result as a WAV (simulated Paula) to listen to it.
 
-Pilote (voir docs/analyse-chargement.md, "Sons") : $500 lance un morceau (d0), $50e = un tick
-(appele par l'interruption VBL), $538 = bruitage (d0 : octet haut = voie, octet bas = numero),
-$51c = tout arreter.
+Driver (see docs/analyse-chargement.md, "Sons"): $500 starts a tune (d0), $50e = a tick
+(called by the VBL interrupt), $538 = sound effect (d0: high byte = voice, low byte = number),
+$51c = stop everything.
 
-Usage :
-  son.py musique N [secondes]   -> shots/son_musique_N.wav (+ bouclage detecte)
-  son.py bruitage CODE          -> shots/son_bruitage_CODE.wav (CODE en hexa, ex. 385)
+Usage:
+  son.py musique N [seconds]    -> shots/son_musique_N.wav (+ loop detected)
+  son.py bruitage CODE          -> shots/son_bruitage_CODE.wav (CODE in hex, e.g. 385)
 """
 import os
 import struct
@@ -20,15 +20,15 @@ import numpy as np
 import machine68k as m68k
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-ETAT = os.path.join(ROOT, "assets", "etat", "statue.bin")  # pilote deja initialise
-HORLOGE = 3546895            # Paula PAL (FS-UAE A1200 par defaut)
-TAUX = 44100                 # WAV de controle
-RETOUR = 0xFF0               # adresse de retour sentinelle (bra *)
+ETAT = os.path.join(ROOT, "assets", "etat", "statue.bin")  # driver already initialised
+HORLOGE = 3546895            # PAL Paula (FS-UAE A1200 by default)
+TAUX = 44100                 # control WAV
+RETOUR = 0xFF0               # sentinel return address (bra *)
 PILE = 0xFFF00
 
 
 class Paula:
-    """Registres AUDx (LC, LEN, PER, VOL) et DMACON, comme les ecrit le pilote."""
+    """AUDx registers (LC, LEN, PER, VOL) and DMACON, as the driver writes them."""
 
     def __init__(self):
         self.lc = [0] * 4
@@ -36,7 +36,7 @@ class Paula:
         self.per = [0] * 4
         self.vol = [0] * 4
         self.dma = 0
-        self.ecritures = []  # (voie ou -1, registre, valeur) du tick courant
+        self.ecritures = []  # (voice or -1, register, value) of the current tick
 
     def w16(self, adr, val):
         r = adr & 0xFFF
@@ -105,13 +105,13 @@ class Pilote:
 
 
 def rendre(journal, secondes=None, mem=None):
-    """Journal (liste par tick des ecritures) -> echantillons stereo (Paula simplifiee : un
-    octet par periode, rechargement de LC/LEN en fin d'echantillon)."""
+    """Log (list per tick of the writes) -> stereo samples (simplified Paula: one
+    byte per period, LC/LEN reloaded at the end of the sample)."""
     mem = mem or open(ETAT, "rb").read()
     reg = Paula()
-    pos = [0.0] * 4       # position (octets) dans l'echantillon courant
+    pos = [0.0] * 4       # position (bytes) in the current sample
     deb = [0] * 4
-    lon = [0] * 4         # longueur courante (octets)
+    lon = [0] * 4         # current length (bytes)
     actif = [False] * 4
     par_tick = TAUX / 50
     sortie = np.zeros((int(len(journal) * par_tick) + 1, 2), np.float32)
@@ -164,12 +164,12 @@ if __name__ == "__main__":
         for t in range(maxi):
             e = p.etat()
             if e in vus:
-                print(f"bouclage : le tick {t} repete le tick {vus[e]} "
-                      f"({(t - vus[e]) / 50:.1f} s de boucle)")
+                print(f"loop: tick {t} repeats tick {vus[e]} "
+                      f"({(t - vus[e]) / 50:.1f} s loop)")
                 break
             vus[e] = t
             journal.append(p.tick())
-        print(f"{len(journal)} ticks, {sum(len(x) for x in journal)} ecritures")
+        print(f"{len(journal)} ticks, {sum(len(x) for x in journal)} writes")
         nom = os.path.join(ROOT, "shots", f"son_musique_{num}.wav")
     else:
         code = int(sys.argv[2], 16)

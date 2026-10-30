@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Extraction d'un etat sauvegarde FS-UAE (.uss) : chip RAM, copperlist active, compteur VBL.
+"""Extracts an FS-UAE saved state (.uss): chip RAM, active copper list, VBL counter.
 
-Usage : etat.py fichier.uss nom   -> assets/etat/<nom>.bin (chip RAM) et rendu shots/<nom>*.png
-Format : blocs nom(4) taille(4) drapeaux(4) non alignes ; drapeau 1 = taille(4) + zlib.
+Usage: etat.py file.uss name   -> assets/etat/<name>.bin (chip RAM) and rendering shots/<name>*.png
+Format: blocks name(4) size(4) flags(4), not aligned; flag 1 = size(4) + zlib.
 """
 import os
 import re
@@ -25,12 +25,12 @@ def lire(path):
             corps = zlib.decompress(corps[4:])
         blocs.setdefault(m.group().decode(), corps)
     cop = struct.unpack(">I", blocs["CHIP"][132:136])[0]
-    tod = int.from_bytes(blocs["CIAA"][12:15], "little")  # VBL comptees par le TOD du CIA-A
+    tod = int.from_bytes(blocs["CIAA"][12:15], "little")  # VBLs counted by the TOD of CIA-A
     return blocs["CRAM"], cop, tod
 
 
 def couleurs(path):
-    """Les 32 registres de couleur ($0RGB) de l'etat (bloc AGAC : 256 x RGB 24 bits)."""
+    """The 32 colour registers ($0RGB) of the state (AGAC block: 256 x 24-bit RGB)."""
     d = open(path, "rb").read()
     p = d.find(b"AGAC")
     corps = d[p + 12:p + 12 + 128]

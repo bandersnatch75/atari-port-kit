@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-"""Versions decalees calculees au chargement (taille des fichiers .DAT, docs/optimisation.md).
+"""Shifted versions computed at load time (size of the .DAT files, docs/optimisation.md).
 
-Les donnees decalees precalculees (objets, ennemis, tuiles, fonds) ont plusieurs versions d'une
-meme image, chacune decalee de quelques pixels. pack.py met a zero toutes les versions sauf la
-premiere (la compression les reduit a presque rien) et ecrit une table de blocs ; apres la
-decompression, src/paquets.i (gen_morceau) les recalcule a partir de la premiere version.
+The precomputed shifted data (objects, enemies, tiles, backgrounds) have several versions of the
+same picture, each shifted by a few pixels. pack.py sets all the versions to zero except the
+first (the compression reduces them to almost nothing) and writes a table of blocks; after the
+decompression, src/paquets.i (gen_morceau) computes them again from the first version.
 
-Bloc (descripteur) : debut (octets, depuis le debut du fichier), lignes, groupes par ligne n,
-mots par groupe W (plans entrelaces : le mot p du groupe g est le plan p), ecart entre deux
-lignes R et entre deux versions Vs (octets), nombre de versions V, pas (pixels entre deux
-versions), sens :
-- 0 (droite) : version v = version 0 decalee de v x pas pixels vers la droite (pixels a gauche
-  du groupe 0 : 0) ;
-- 1 (gauche) : version v, groupe g = pixels 16 g + v x pas.. d'une ligne plus longue : calculee
-  depuis les groupes g et g + 1 de la version 0, sauf le dernier groupe, garde tel quel.
+Block (descriptor): start (bytes, from the start of the file), lines, groups per line n,
+words per group W (interleaved planes: word p of group g is plane p), gap between two
+lines R and between two versions Vs (bytes), number of versions V, step (pixels between two
+versions), direction:
+- 0 (rightward): version v = version 0 shifted by v x step pixels to the right (pixels left
+  of group 0: 0);
+- 1 (leftward): version v, group g = pixels 16 g + v x step.. of a longer line: computed
+  from groups g and g + 1 of version 0, except the last group, kept as it is.
 """
 import struct
 
 import numpy as np
 
 DROITE, GAUCHE = 0, 1
-FOND_G = 38  # groupes par ligne des fonds (GROUPES_BANDE, ARBRE_FOND_G de make_assets.py)
+FOND_G = 38  # groups per line of the backgrounds (GROUPES_BANDE, ARBRE_FOND_G of make_assets.py)
 
 
 def bloc_objet8(d, o):
-    """Objet au format objet8 (make_assets.objet8) a l'octet o."""
+    """Object in the objet8 format (make_assets.objet8) at byte o."""
     h, n = struct.unpack(">HH", d[o:o + 4])
     paires = n & 0x8000
     n &= 0x7FFF
@@ -33,15 +33,15 @@ def bloc_objet8(d, o):
 
 
 def blocs_creatures(d):
-    """Creatures (make_assets.creatures) : en-tete o_tab, o_offs, o_img (longs), images objet8."""
+    """Creatures (make_assets.creatures): header o_tab, o_offs, o_img (longs), objet8 pictures."""
     o_offs, o_img = struct.unpack(">LL", d[4:12])
     offs = struct.unpack(f">{(o_img - o_offs) // 4}L", d[o_offs:o_img])
     return [bloc_objet8(d, o_img + o) for o in offs]
 
 
 def blocs_enb(d, p_ent):
-    """Images des ennemis du systeme B (eb_images_bin) : entetes (mots largeur w, hauteur h ;
-    longs taille d'une version, decalage), 16 versions de h lignes x (w + 1) groupes x 3 plans."""
+    """Pictures of the enemies of system B (eb_images_bin): headers (words width w, height h;
+    longs size of a version, offset), 16 versions of h lines x (w + 1) groups x 3 planes."""
     o_ent, o_img = struct.unpack(">LL", d[p_ent:p_ent + 8])
     blocs = []
     for k in range((o_img - o_ent) // 12):
@@ -52,37 +52,37 @@ def blocs_enb(d, p_ent):
     return blocs
 
 
-# Fichiers d'un seul objet8 (dessines par dessiner_objet8) : ecran de titre, ciel et panneaux de
-# la plaine
+# Files of a single objet8 (drawn by dessiner_objet8): title screen, sky and signs of
+# the plain
 OBJETS8 = ("alogo8", "aarbre8", "arbre_mort8", "dirigeable8", "gros8", "lune8", "message8",
            "ouvre8", "porte8", "welcome8")
 
 
 def blocs_fichier(nom, d):
-    """Blocs d'un fichier de donnees (nom sans extension ni dossier), ou [] (pas de versions)."""
+    """Blocks of a data file (name without extension nor folder), or [] (no versions)."""
     if nom in ("creatures8", "acreatures8", "ccreatures8"):
         return blocs_creatures(d)
     if nom in OBJETS8:
         return [bloc_objet8(d, 0)]
-    if nom == "amenu8":  # longs : decalage de chaque objet8 depuis le debut, puis les objet8
+    if nom == "amenu8":  # longs: offset of each objet8 from the start, then the objet8
         n = struct.unpack(">L", d[:4])[0] // 4
         return [bloc_objet8(d, o) for o in struct.unpack(f">{n}L", d[:4 * n])]
     if nom == "enb8":
         return blocs_enb(d, 16)
     if nom in ("aenb8", "cenb8"):
         return blocs_enb(d, 4)
-    if nom in ("afond8", "cfond8", "cfondA", "cfondB", "jfond8"):  # [version][ligne 184][groupe][5]
+    if nom in ("afond8", "cfond8", "cfondA", "cfondB", "jfond8"):  # [version][line 184][group][5]
         R = FOND_G * 10
         assert len(d) == 16 * 184 * R
         return [(0, 184, FOND_G, 5, R, 184 * R, 16, 1, GAUCHE)]
-    if nom == "fond8":  # plaine : [ligne 200][version][groupe][5]
+    if nom == "fond8":  # plain: [line 200][version][group][5]
         assert len(d) == 200 * 16 * FOND_G * 10
         return [(0, 200, FOND_G, 5, 16 * FOND_G * 10, FOND_G * 10, 16, 1, GAUCHE)]
-    if nom == "mur8":  # [ligne][version][groupe][masque + 8]
+    if nom == "mur8":  # [line][version][group][mask + 8]
         R = 16 * FOND_G * 18
         assert len(d) % R == 0
         return [(0, len(d) // R, FOND_G, 9, R, FOND_G * 18, 16, 1, GAUCHE)]
-    if nom in ("tuiles8", "atuiles8", "a2tuiles8", "ctuiles8"):  # [s impair 8][tuile][25][3][3]
+    if nom in ("tuiles8", "atuiles8", "a2tuiles8", "ctuiles8"):  # [odd s 8][tile][25][3][3]
         assert len(d) % (8 * 450) == 0
         lignes = len(d) // (8 * 18)
         return [(0, lignes, 3, 3, 18, lignes * 18, 8, 2, DROITE)]
@@ -90,14 +90,14 @@ def blocs_fichier(nom, d):
 
 
 def _versions(a, bloc):
-    """Vue (versions V, lignes, groupes n, mots W) en mots, du tableau de mots a."""
+    """View (versions V, lines, groups n, words W) in words, of the word array a."""
     o, lignes, n, W, R, Vs, V, pas, sens = bloc
     return np.lib.stride_tricks.as_strided(
         a[o // 2:], shape=(V, lignes, n, W), strides=(Vs, R, 2 * W, 2), writeable=True)
 
 
 def zero(d, blocs):
-    """Versions 1.. mises a zero (sauf le dernier groupe de chaque ligne, sens gauche)."""
+    """Versions 1.. set to zero (except the last group of each line, leftward)."""
     a = np.frombuffer(bytearray(d), ">u2").copy()
     for b in blocs:
         v = _versions(a, b)
@@ -109,7 +109,7 @@ def zero(d, blocs):
 
 
 def generer(d, blocs):
-    """Le calcul de paquets.i (gen_morceau), en numpy : versions 1.. depuis la version 0."""
+    """The computation of paquets.i (gen_morceau), in numpy: versions 1.. from version 0."""
     a = np.frombuffer(bytearray(d), ">u2").copy()
     for b in blocs:
         v = _versions(a, b)
@@ -126,34 +126,34 @@ def generer(d, blocs):
 
 
 def preparer(nom, d):
-    """-> (donnees avec les versions a zero, blocs) ; verifie que le calcul retrouve d."""
+    """-> (data with the versions at zero, blocks); checks that the computation gives back d."""
     blocs = blocs_fichier(nom, d)
     if not blocs:
         return d, []
     z = zero(d, blocs)
-    assert generer(z, blocs) == d, f"{nom} : versions decalees non retrouvees"
+    assert generer(z, blocs) == d, f"{nom}: shifted versions not found again"
     return z, blocs
 
 
-# --- Format compact (version 4 Mo, docs/memoire-4mo.md) ---
-# Les .DAT ne contiennent plus les versions 1.. (trous) : en 14 Mo, paquets.i remet les donnees a
-# leur place (etendue) puis recalcule les versions ; en 4 Mo, les donnees restent compactes et le
-# dessin decale lui-meme la version 0.
+# --- Compact format (4 MB version, docs/memoire-4mo.md) ---
+# The .DAT no longer hold versions 1.. (holes): in 14 MB, paquets.i puts the data back in
+# place (extended) then computes the versions again; in 4 MB, the data stay compact and the
+# drawing shifts version 0 itself.
 
 def trous(blocs):
-    """Parties des versions 1.. absentes du format compact : (debut, longueur, nombre, pas),
-    octets depuis le debut du fichier, croissantes et disjointes (trou k : debut + k x pas).
-    Sens gauche : le dernier groupe de chaque ligne de chaque version reste (il ne se calcule
-    pas depuis la version 0)."""
+    """Parts of versions 1.. missing from the compact format: (start, length, count, step),
+    bytes from the start of the file, increasing and disjoint (hole k: start + k x step).
+    Leftward: the last group of each line of each version stays (it cannot be computed
+    from version 0)."""
     t = []
     for o, lignes, n, W, R, Vs, V, pas, sens in blocs:
         if sens == DROITE:
             assert Vs == lignes * R
             t.append((o + Vs, (V - 1) * Vs, 1, 0))
-        elif Vs == lignes * R:  # [version][ligne][groupe]
+        elif Vs == lignes * R:  # [version][line][group]
             for v in range(1, V):
                 t.append((o + v * Vs, (n - 1) * W * 2, lignes, R))
-        else:  # [ligne][version][groupe]
+        else:  # [line][version][group]
             assert Vs == n * W * 2 and R == V * Vs
             for ligne in range(lignes):
                 t.append((o + ligne * R + Vs, (n - 1) * W * 2, V - 1, Vs))
@@ -161,7 +161,7 @@ def trous(blocs):
 
 
 def vers_compact(trous_abs):
-    """-> fonction : position dans le format etendu -> position dans le format compact."""
+    """-> function: position in the extended format -> position in the compact format."""
     import bisect
     debuts, cumul, s = [], [], 0
     for debut, longueur, nombre, pas in trous_abs:
@@ -175,15 +175,15 @@ def vers_compact(trous_abs):
         if i < 0:
             return x
         longueur, s = cumul[i]
-        assert x >= debuts[i] + longueur, "position dans un trou"
+        assert x >= debuts[i] + longueur, "position inside a hole"
         return x - s
     return f
 
 
 def retouches(nom, d):
-    """Mots longs des en-tetes qui designent une position dans les donnees decalees, a corriger
-    pour le format compact : [(position du long dans le fichier, position designee dans le
-    fichier, origine de la valeur)] (valeur = position designee - origine)."""
+    """Long words of the headers that point at a position in the shifted data, to fix
+    for the compact format: [(position of the long in the file, position pointed at in the
+    file, origin of the value)] (value = position pointed at - origin)."""
     r = []
     if nom in ("creatures8", "acreatures8", "ccreatures8"):
         o_offs, o_img = struct.unpack(">LL", d[4:12])

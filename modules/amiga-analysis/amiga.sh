@@ -1,7 +1,7 @@
 #!/bin/bash
-# Lance l'original Amiga (WHDLoad) dans FS-UAE, sans le Launcher.
-# - Disque de boot : emu/amiga/hd (copie de celui genere par le Launcher, modifiable)
-# - Touche Effacement/Backspace (DebugKey=65 = $41, en decimal sur la ligne de commande) : quitte le jeu et ecrit la memoire dans
+# Runs the Amiga original (WHDLoad) in FS-UAE, without the Launcher.
+# - Boot disk: emu/amiga/hd (a copy of the one made by the Launcher, can be changed)
+# - Delete/Backspace key (DebugKey=65 = $41, in decimal on the command line): quits the game and writes the memory into
 #   emu/amiga/hd/ShadowOfTheBeastNTSC/.whdl_memory (+ .whdl_dump, .whdl_custom)
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 A="$ROOT/emu/amiga"

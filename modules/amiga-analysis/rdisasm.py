@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Desassembleur 68000 par descente recursive sur l'image memoire du jeu.
+"""68000 disassembler by recursive descent over the memory image of the game.
 
-Suit les branchements (bra/bcc/dbcc/bsr/jsr/jmp vers adresses connues) depuis un ou
-plusieurs points d'entree, ne desassemble que le code atteint, et pose des labels.
+Follows the branches (bra/bcc/dbcc/bsr/jsr/jmp to known addresses) from one or
+several entry points, disassembles only the code reached, and sets labels.
 
-Usage : rdisasm.py ADR [ADR...] [--out fichier] [--labels fichier]
-  --labels : fichier texte "ADR nom" pour nommer les routines au fur et a mesure de l'analyse
+Usage: rdisasm.py ADDR [ADDR...] [--out file] [--labels file]
+  --labels: text file "ADDR name" to name the routines as the analysis goes
 """
 import argparse
 import os
@@ -23,7 +23,7 @@ ABS_RE = re.compile(r"^\$([0-9a-f]+)(\.[wl])?$")
 
 
 def target(ins):
-    """Adresse cible d'un branchement si elle est statique, sinon None."""
+    """Target address of a branch if it is static, otherwise None."""
     m = BRANCH_RE.match(ins.mnemonic)
     if not m:
         return None

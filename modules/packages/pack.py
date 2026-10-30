@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
-"""Fichier de donnees d'un tableau (.DAT, lu depuis le disque par src/paquets.i).
+"""Data file of a level (.DAT, read from the disk by src/paquets.i).
 
-Usage : pack.py NOM sortie.DAT sortie.i [--partage nom,nom] fichier1.bin fichier2.bin ...
-Format (etendu) : "BPAK", nombre n (mot long), taille etendue (long), n decalages (mots longs,
-depuis le debut du fichier) dans le format etendu, puis les memes dans le format compact, puis
-les fichiers, chacun aligne sur 4 octets (dans le format etendu).
-Versions decalees (tools-py/decalages.py) : absentes du fichier (format compact : les "trous"
-sont retires), et une table (fichier gen_<nom> ajoute a la fin) : long nombre de blocs a
-recalculer apres la lecture, puis par bloc 24 octets : long debut depuis le debut du paquet
-(etendu), mots lignes, groupes, mots par groupe, versions, pas, sens, longs ecarts entre lignes
-et entre versions ; long nombre de trous, puis par trou 16 octets (etendu) : debut, longueur,
-nombre, pas (trou k : debut + k x pas) ; long nombre de retouches, puis 8 octets : position
-(compacte) d'un long d'en-tete, sa valeur dans le format compact.
-Le flux compresse (build/lzb, tools-c/lzb.c, en-tete "LZB1", decompresse sur place par
-paquets.i) est le format compact. Machine de 14 Mo : paquets.i remet les donnees a leur place
-(format etendu) et recalcule les versions ; 4 Mo : les donnees restent compactes (retouches
-appliquees) et le dessin decale lui-meme (docs/memoire-4mo.md).
-Le .i definit PACK_<NOM>_TAILLE (place dans le tampon : la plus grande de la taille
-etendue et de l'ecart + le flux compresse, arrondie a 16), PACK_<NOM>_TAILLE4 (idem, compact), le descripteur pack_<nom> (nom du fichier, table des
-pointeurs, n) et un pointeur dat_<fichier> par fichier (rempli apres la lecture). --partage :
-fichiers aussi presents dans un autre paquet, dont le pointeur est defini par celui-ci (meme
-donnees, memes constantes : le code y accede de la meme facon dans les deux tableaux).
+Usage: pack.py NAME output.DAT output.i [--partage name,name] file1.bin file2.bin ...
+Format (extended): "BPAK", count n (long word), extended size (long), n offsets (long words,
+from the start of the file) in the extended format, then the same in the compact format, then
+the files, each aligned on 4 bytes (in the extended format).
+Shifted versions (tools-py/decalages.py): missing from the file (compact format: the "holes"
+are removed), and a table (file gen_<name> added at the end): long count of blocks to
+compute again after the reading, then per block 24 bytes: long start from the start of the package
+(extended), words lines, groups, words per group, versions, step, direction, longs gaps between lines
+and between versions; long count of holes, then per hole 16 bytes (extended): start, length,
+count, step (hole k: start + k x step); long count of touch-ups, then 8 bytes: position
+(compact) of a long of a header, its value in the compact format.
+The compressed stream (build/lzb, tools-c/lzb.c, header "LZB1", decompressed in place by
+paquets.i) is the compact format. 14 MB machine: paquets.i puts the data back in place
+(extended format) and computes the versions again; 4 MB: the data stay compact (touch-ups
+applied) and the drawing shifts by itself (docs/memoire-4mo.md).
+The .i defines PACK_<NAME>_TAILLE (room in the buffer: the larger of the extended
+size and of the gap + the compressed stream, rounded to 16), PACK_<NAME>_TAILLE4 (the same, compact), the descriptor pack_<name> (file name, table of
+pointers, n) and a pointer dat_<file> per file (filled after the reading). --partage:
+files also present in another package, whose pointer is defined by that one (same
+data, same constants: the code reaches them the same way in both levels).
 """
 import os
 import struct
@@ -41,7 +41,7 @@ def main():
         fichiers = fichiers[2:]
     noms = [os.path.splitext(os.path.basename(f))[0] for f in fichiers]
     contenus = [open(f, "rb").read() for f in fichiers]
-    n_fichiers = len(fichiers) + 1  # (+ la table des blocs)
+    n_fichiers = len(fichiers) + 1  # (+ the table of the blocks)
     entete = 12 + 8 * n_fichiers
     corps = bytearray()
     debuts, gen, t_abs, r_abs = [], bytearray(), [], []
@@ -59,7 +59,7 @@ def main():
         corps += d
         corps += bytes(-len(corps) % 4)
     debuts.append(entete + len(corps))
-    # table (gen_<nom>) : blocs, trous (format compact), retouches des en-tetes (format compact)
+    # table (gen_<name>): blocks, holes (compact format), touch-ups of the headers (compact format)
     compact = decalages.vers_compact(t_abs)
     gen = struct.pack(">L", n_blocs) + gen
     gen += struct.pack(">L", len(t_abs)) + b"".join(struct.pack(">LLLL", *t) for t in t_abs)
@@ -70,20 +70,20 @@ def main():
     etendu = bytearray(b"BPAK" + struct.pack(">II", n_fichiers, entete + len(corps)) + b"".join(
         struct.pack(">I", d) for d in debuts) + b"".join(
         struct.pack(">I", compact(d)) for d in debuts) + corps)
-    for p, x, o in r_abs:  # (verification : les en-tetes designent bien ces positions)
+    for p, x, o in r_abs:  # (check: the headers do point at those positions)
         assert struct.unpack(">L", etendu[p:p + 4])[0] == x - o
-    garde = np.ones(len(etendu), bool)  # format compact : sans les trous
+    garde = np.ones(len(etendu), bool)  # compact format: without the holes
     for debut, longueur, nombre, pas in t_abs:
         for k in range(nombre):
             garde[debut + k * pas:debut + k * pas + longueur] = False
     data = np.frombuffer(bytes(etendu), np.uint8)[garde].tobytes()
-    if os.environ.get("PACK_ETENDU"):  # (verification : la memoire attendue en 14 Mo, en 4 Mo)
+    if os.environ.get("PACK_ETENDU"):  # (check: the memory expected in 14 MB, in 4 MB)
         open(sortie + ".etendu", "wb").write(etendu)
         compact4 = bytearray(data)
         for p, x, o in r_abs:
             compact4[compact(p):compact(p) + 4] = struct.pack(">L", compact(x) - compact(o))
         open(sortie + ".compact4", "wb").write(compact4)
-    for p, x, o in r_abs:  # (verification : les retouches tombent hors des trous)
+    for p, x, o in r_abs:  # (check: the touch-ups fall outside the holes)
         assert garde[p]
     brut = sortie + ".brut"
     open(brut, "wb").write(data)
@@ -94,17 +94,17 @@ def main():
     assert z[:4] == b"LZB1"
     u, ecart = struct.unpack(">II", z[4:12])
     assert u == len(data)
-    place = (max(len(etendu), ecart + len(z) - 12) + 15) & ~15  # 14 Mo : format etendu
-    place4 = (max(u, ecart + len(z) - 12) + 15) & ~15  # 4 Mo : compact
+    place = (max(len(etendu), ecart + len(z) - 12) + 15) & ~15  # 14 MB: extended format
+    place4 = (max(u, ecart + len(z) - 12) + 15) & ~15  # 4 MB: compact
     fichier_tos = os.path.basename(sortie).upper()
     N = nom.upper()
     with open(inc, "w") as f:
-        f.write("; genere par tools-py/pack.py - ne pas modifier\n")
+        f.write("; generated by tools-py/pack.py - do not edit\n")
         f.write(f"PACK_{N}_TAILLE\tequ\t{place}\n")
         f.write(f"PACK_{N}_TAILLE4\tequ\t{place4}\n")
         f.write("\tsection\tdata\n")
         f.write(f"pack_{nom}:\tdc.l\t.nom,.ptrs\n\tdc.w\t{n_fichiers}\n")
-        f.write(f"\tdc.l\t{f'dat_gen_{nom}' if n_blocs else 0}\t; table des versions decalees\n")
+        f.write(f"\tdc.l\t{f'dat_gen_{nom}' if n_blocs else 0}\t; table of the shifted versions\n")
         f.write(f".nom:\tdc.b\t\"{fichier_tos}\",0\n\teven\n")
         f.write(".ptrs:\tdc.l\t" + ",".join(f"dat_{n}" for n in noms) + "\n")
         f.write("\tsection\tbss\n")
@@ -112,8 +112,8 @@ def main():
             if n not in partages:
                 f.write(f"dat_{n}:\tds.l\t1\n")
         f.write("\tsection\ttext\n")
-    print(f"{fichier_tos} : {len(fichiers)} fichiers, {len(data)} octets, compresse {len(z)} "
-          f"({len(data) / len(z):.1f} x), {n_blocs} blocs de versions decalees, etendu {len(etendu)}")
+    print(f"{fichier_tos}: {len(fichiers)} files, {len(data)} bytes, compressed {len(z)} "
+          f"({len(data) / len(z):.1f} x), {n_blocs} blocks of shifted versions, extended {len(etendu)}")
 
 
 if __name__ == "__main__":

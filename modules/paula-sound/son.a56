@@ -1,68 +1,68 @@
-; son.a56 - imitation de Paula (la puce son de l'Amiga) sur le DSP56001 du Falcon (docs/son.md).
+; son.a56 - Paula (the Amiga's sound chip) imitated on the Falcon's DSP56001 (docs/son.md).
 ;
-; Le 68030 fait tourner le lecteur original et, a chaque tick (VBL), envoie l'etat des 8 voix
-; (4 de la musique, 4 des bruitages en "voix separees") ; le DSP les reechantillonne a 32780 Hz,
-; les mixe (voix 0, 3, 4, 7 a gauche ; 1, 2, 5, 6 a droite, comme Paula) dans un anneau que
-; l'interruption du port serie (SSI) envoie au convertisseur, mot par mot (gauche, droite).
+; The 68030 runs the original player and, at each tick (VBL), sends the state of the 8 voices
+; (4 of the music, 4 of the sound effects in "separate voices"); the DSP resamples them at 32780 Hz,
+; mixes them (voices 0, 3, 4, 7 on the left; 1, 2, 5, 6 on the right, like Paula) into a ring that
+; the interrupt of the serial port (SSI) sends to the converter, word by word (left, right).
 ;
-; Echantillons "residents" (instruments, charges une fois) : P:PBASE.., 3 octets par mot (le 1er
-; en haut). Voix "en flux" (bruitages) : le 68030 envoie les octets lus pendant le tick.
+; "Resident" samples (instruments, loaded once): P:PBASE.., 3 bytes per word (the 1st
+; at the top). "Streamed" voices (sound effects): the 68030 sends the bytes read during the tick.
 ;
-; Protocole (mots de 24 bits par le port hote) :
-;   1 = tick : le DSP repond N (trames a produire), puis recoit pour chaque voix :
-;       ctrl (bit 0 depart, bit 1 active, bit 2 en flux) ; si active :
-;       [depart residente : mot, phase (0-2), octets restants] pas, volume, fraction, C (octets
-;       a avancer ce tick) ; puis residente : boucle (mot, phase, octets) ; en flux : C + 1
-;       octets, 3 par mot (le 1er dans les 8 bits hauts). Le DSP lit C + 1 octets (le dernier sert d'echantillon
-;       courant au tick suivant) et avance de C.
-;   2 = chargement : adresse P, nombre de mots, puis les mots.
-;   3 = silence : anneau efface (avant un chargement, pendant lequel il n'y a plus de tick).
+; Protocol (24-bit words through the host port):
+;   1 = tick: the DSP answers N (frames to produce), then receives for each voice:
+;       ctrl (bit 0 start, bit 1 active, bit 2 streamed); if active:
+;       [resident start: word, phase (0-2), bytes left] step, volume, fraction, C (bytes
+;       to advance this tick); then resident: loop (word, phase, bytes); streamed: C + 1
+;       bytes, 3 per word (the 1st in the high 8 bits). The DSP reads C + 1 bytes (the last one is the current
+;       sample at the next tick) and advances by C.
+;   2 = loading: P address, number of words, then the words.
+;   3 = silence: ring cleared (before a loading, during which there is no more tick).
 ;
-; Memoire (externe : Y:n = P:n, X:n = P:$4000 + n) : code P:$40-$1ff (interne), echantillons
+; Memory (external: Y:n = P:n, X:n = P:$4000 + n): code P:$40-$1ff (internal), samples
 ; P:$200-$67ff, X:$2800 TEMP, X:$3000 FLUX, X:$3800 ANNEAU (modulo 2048).
 
 PBC	equ	$ffe0
 PCC	equ	$ffe1
-HSR	equ	$ffe9		; bit 0 : mot recu, bit 1 : emetteur libre
+HSR	equ	$ffe9		; bit 0: word received, bit 1: transmitter free
 HRX	equ	$ffeb
 HTX	equ	$ffeb
 CRA	equ	$ffec
 CRB	equ	$ffed
-SSISR	equ	$ffee		; bit 2 : TFS (debut de trame), bit 6 : TDE (emetteur vide)
+SSISR	equ	$ffee		; bit 2: TFS (start of frame), bit 6: TDE (transmitter empty)
 TX	equ	$ffef
 BCR	equ	$fffe
 IPR	equ	$ffff
 
-NV	equ	8		; voix
-TV	equ	16		; mots par voix (Y: interne)
+NV	equ	8		; voices
+TV	equ	16		; words per voice (Y: internal)
 VOIX	equ	$0
-V_CTRL	equ	0		; champs, dans l'ordre de reception
-V_W	equ	1		; mot P de l'octet courant
-V_PH	equ	2		; routine de la phase de l'octet dans le mot (ph0-ph2)
-V_REM	equ	3		; octets avant la fin du segment (puis la boucle)
-V_STEP	equ	4		; pas (fraction 24 bits, octets par trame de sortie)
-V_VOL	equ	5		; volume (Paula 0-64, x 2^16 : 1/2 de l'echelle par voix)
+V_CTRL	equ	0		; fields, in the order of reception
+V_W	equ	1		; P word of the current byte
+V_PH	equ	2		; routine of the phase of the byte in the word (ph0-ph2)
+V_REM	equ	3		; bytes before the end of the segment (then the loop)
+V_STEP	equ	4		; step (24-bit fraction, bytes per output frame)
+V_VOL	equ	5		; volume (Paula 0-64, x 2^16: 1/2 of the scale per voice)
 V_FRAC	equ	6
 V_C	equ	7
-V_LW	equ	8		; boucle (registres actuels de Paula)
+V_LW	equ	8		; loop (current registers of Paula)
 V_LPH	equ	9
 V_LREM	equ	10
-V_SRC	equ	11		; X: des octets recus (voix en flux)
-V_COTE	equ	12		; 0 gauche, 1 droite
-NN	equ	$80		; Y: trames a produire ce tick
-SAUV	equ	$81		; Y: $81-$83 : etat avant la derniere avance du depliage
-PHTAB	equ	$84		; Y: $84-$86 : routines des phases 0, 1, 2
+V_SRC	equ	11		; X: bytes received (streamed voices)
+V_COTE	equ	12		; 0 left, 1 right
+NN	equ	$80		; Y: frames to produce this tick
+SAUV	equ	$81		; Y: $81-$83: state before the last advance of the unpacking
+PHTAB	equ	$84		; Y: $84-$86: routines of phases 0, 1, 2
 
-PBASE	equ	$200		; (repris par son.s : DSP_PBASE)
-TEMP	equ	$2800		; (= P:$6800 : fin des echantillons residents)
+PBASE	equ	$200		; (taken by son.s: DSP_PBASE)
+TEMP	equ	$2800		; (= P:$6800: end of the resident samples)
 FLUX	equ	$3000
 ANNEAU	equ	$3800
-CIBLE	equ	900		; trames d'avance visees apres un tick (27 ms)
+CIBLE	equ	900		; frames ahead aimed at after a tick (27 ms)
 
 	org	p:$0
 	jmp	debut
 
-	org	p:$10		; SSI : emission (interruption rapide), puis avec exception
+	org	p:$10		; SSI: transmit (fast interrupt), then with exception
 	movep	x:(r7)+,x:TX
 	nop
 	movep	x:(r7)+,x:TX
@@ -72,7 +72,7 @@ CIBLE	equ	900		; trames d'avance visees apres un tick (27 ms)
 debut	movep	#0,x:BCR
 	movep	#1,x:PBC
 	ori	#3,mr
-	move	#ANNEAU,r7	; r7 : lecture par l'interruption ; r6 : ecriture
+	move	#ANNEAU,r7	; r7: reading by the interrupt; r6: writing
 	movec	#2047,m7
 	move	#ANNEAU,r6
 	movec	#2047,m6
@@ -86,7 +86,7 @@ _z
 	move	x0,y:PHTAB+1
 	move	#ph2,x0
 	move	x0,y:PHTAB+2
-	move	#VOIX+V_COTE,r0	; cotes : 0 1 1 0 0 1 1 0
+	move	#VOIX+V_COTE,r0	; sides: 0 1 1 0 0 1 1 0
 	move	#TV,n0
 	move	#>1,x0
 	move	a,y:(r0)+n0
@@ -98,13 +98,13 @@ _z
 	move	x0,y:(r0)+n0
 	move	a,y:(r0)+n0
 	movep	#$1f8,x:PCC
-	movep	#$4100,x:CRA	; mots de 16 bits, 2 par trame
-	movep	#$1800,x:CRB	; emission, mode reseau (sans interruption pour l'instant)
-_sync	jclr	#6,x:SSISR,_sync	; synchronisation sur la trame : emetteur vide pendant la
-	jclr	#2,x:SSISR,_sync	;  tranche 0 (TFS) : le 1er mot de l'interruption partira
-	move	#ANNEAU+2047,r7	;  dans la tranche 1 (droite) : le dernier mot (droite) de
-	movep	#$3000,x:IPR	;  l'anneau, puis gauche, droite... SSI : niveau 2
-	movep	#$5800,x:CRB	; + interruption d'emission
+	movep	#$4100,x:CRA	; 16-bit words, 2 per frame
+	movep	#$1800,x:CRB	; transmit, network mode (no interrupt for now)
+_sync	jclr	#6,x:SSISR,_sync	; synchronisation on the frame: transmitter empty during
+	jclr	#2,x:SSISR,_sync	;  slot 0 (TFS): the 1st word of the interrupt will go
+	move	#ANNEAU+2047,r7	;  in slot 1 (right): the last word (right) of
+	movep	#$3000,x:IPR	;  the ring, then left, right... SSI: level 2
+	movep	#$5800,x:CRB	; + transmit interrupt
 	andi	#$fc,mr
 
 boucle	jclr	#0,x:HSR,boucle
@@ -127,7 +127,7 @@ silence	clr	a
 _si
 	jmp	boucle
 
-; --- chargement d'echantillons
+; --- loading of samples
 charger	jsr	lire
 	move	a1,r0
 	jsr	lire
@@ -140,8 +140,8 @@ charger	jsr	lire
 _ch
 	jmp	boucle
 
-; --- un tick
-tick	move	r6,a		; mots en attente dans l'anneau
+; --- a tick
+tick	move	r6,a		; words waiting in the ring
 	move	r7,x0
 	sub	x0,a
 	move	#>$7ff,x0
@@ -150,7 +150,7 @@ tick	move	r6,a		; mots en attente dans l'anneau
 	move	#>2*CIBLE+64,x0
 	cmp	x0,a
 	jle	_ok
-	move	r7,a		; l'interruption a rattrape l'ecriture : repartir devant elle
+	move	r7,a		; the interrupt caught up with the writing: start again ahead of it
 	move	#>3,x0
 	add	x0,a
 	move	#>$7fe,x0
@@ -159,7 +159,7 @@ tick	move	r6,a		; mots en attente dans l'anneau
 	or	x0,a
 	move	a1,r6
 	clr	a
-_ok	asr	a		; trames
+_ok	asr	a		; frames
 	move	#>CIBLE,b
 	sub	a,b
 	jge	_pos
@@ -175,7 +175,7 @@ _pos	move	b1,y:NN
 	lua	(r0)+n0,r0
 	nop
 _rv
-	move	y:NN,a		; effacer les 2N mots a ecrire
+	move	y:NN,a		; clear the 2N words to write
 	tst	a
 	jeq	boucle
 	asl	a
@@ -212,7 +212,7 @@ lire_ph	jsr	lire		; phase 0-2 -> routine
 	move	y:(r2+n2),a
 	rts
 
-; r0 = voix : reception de son etat (voir le protocole)
+; r0 = voice: reception of its state (see the protocol)
 recevoir	move	r0,r1
 	jsr	lire
 	move	a1,y:(r1)+		; V_CTRL
@@ -248,8 +248,8 @@ _rflux	move	#V_SRC,n1
 	move	#V_C,n1
 	nop
 	move	y:(r1+n1),a
-	move	#>3,x0			; C + 1 octets, 3 par mot recu (le 1er en haut) :
-	add	x0,a			;  (C + 3) / 3 mots
+	move	#>3,x0			; C + 1 bytes, 3 per word received (the 1st at the top):
+	add	x0,a			;  (C + 3) / 3 words
 	move	a1,x0
 	move	#>$2aaaab,y1		; (1/3)
 	mpy	x0,y1,a
@@ -257,22 +257,22 @@ _rflux	move	#V_SRC,n1
 	move	#>$ff0000,x1
 	move	#>$80,y0
 	move	#>$8000,y1
-	do	x0,_o			; chaque octet -> en haut d'un mot de X:FLUX
+	do	x0,_o			; each byte -> at the top of a word of X:FLUX
 	jclr	#0,x:HSR,*
 	movep	x:HRX,a
 	move	a1,x0
-	and	x1,a			; octet 1
+	and	x1,a			; byte 1
 	move	a1,x:(r5)+
-	mpy	x0,y0,a			; octet 2 : mot x 2^8
+	mpy	x0,y0,a			; byte 2: word x 2^8
 	move	a0,a
 	and	x1,a
 	move	a1,x:(r5)+
-	mpy	x0,y1,a			; octet 3 : mot x 2^16
+	mpy	x0,y1,a			; byte 3: word x 2^16
 	move	a0,x:(r5)+
 _o
 _fin	rts
 
-; r0 = voix : la mixer dans l'anneau (N trames depuis r6)
+; r0 = voice: mix it into the ring (N frames from r6)
 mixer	jclr	#1,y:(r0),_rien
 	jset	#2,y:(r0),_mflux
 	jsr	deplier
@@ -300,7 +300,7 @@ _rs	move	r0,r1
 	move	#V_FRAC,n1
 	nop
 	clr	a
-	move	y:(r1+n1),a0		; a1 = octet, a0 = fraction
+	move	y:(r1+n1),a0		; a1 = byte, a0 = fraction
 	move	#0,x1
 	move	y:NN,n5
 	nop
@@ -314,8 +314,8 @@ _rs	move	r0,r1
 _bc
 _rien	rts
 
-; r0 = voix residente : C + 1 octets depuis la position courante -> X:TEMP, en suivant la
-; boucle comme Paula (a la fin du segment : les registres actuels) ; avance de C.
+; r0 = resident voice: C + 1 bytes from the current position -> X:TEMP, following the
+; loop like Paula (at the end of the segment: the current registers); advances by C.
 deplier	move	r0,r5
 	move	#V_W,n5
 	nop
@@ -343,18 +343,18 @@ deplier	move	r0,r5
 	move	r4,y:SAUV+2
 	movem	p:(r1),x0
 	jmp	(r3)
-ph0	move	x0,a			; octet du haut
+ph0	move	x0,a			; top byte
 	and	x1,a
 	move	a1,x:(r2)+
 	move	#ph1,r3
 	jmp	_av
-ph1	mpy	x0,y0,a			; mot << 8
+ph1	mpy	x0,y0,a			; word << 8
 	move	a0,a
 	and	x1,a
 	move	a1,x:(r2)+
 	move	#ph2,r3
 	jmp	_av
-ph2	mpy	x0,y1,a			; mot << 16
+ph2	mpy	x0,y1,a			; word << 16
 	move	a0,a
 	and	x1,a
 	move	a1,x:(r2)+
@@ -364,7 +364,7 @@ _av	lua	(r4)-,r4
 	move	r4,a
 	tst	a
 	jne	_dp1
-	move	#V_LW,n5		; fin du segment : la boucle
+	move	#V_LW,n5		; end of the segment: the loop
 	nop
 	move	y:(r5+n5),r1
 	move	#V_LPH,n5
@@ -375,7 +375,7 @@ _av	lua	(r4)-,r4
 	move	y:(r5+n5),r4
 _dp1	nop
 _dp
-	move	y:SAUV,r1		; etat avant la derniere avance (octet courant du tick suivant)
+	move	y:SAUV,r1		; state before the last advance (current byte of the next tick)
 	move	y:SAUV+1,r3
 	move	y:SAUV+2,r4
 	move	#V_W,n5

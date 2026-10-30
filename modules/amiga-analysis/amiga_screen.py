@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Reconstruit l'ecran Amiga (dual playfield, 320x200) depuis une copie de la chip RAM.
+"""Rebuilds the Amiga screen (dual playfield, 320x200) from a copy of the chip RAM.
 
-Execute la copperlist ligne par ligne (pointeurs de plans, BPLCON1, modulos, couleurs) et
-compose les deux playfields (playfield 1 devant), puis les 8 sprites materiels (devant tout,
-paires attachees en 16 couleurs). Les sprites relances en cours d'ecran par la copperlist
-(multiplexage) sont pris en compte.
+Runs the copper list line by line (plane pointers, BPLCON1, modulos, colours) and
+composes the two playfields (playfield 1 in front), then the 8 hardware sprites (in front of everything,
+attached pairs in 16 colours). The sprites restarted during the screen by the copper list
+(multiplexing) are taken into account.
 
-Usage : amiga_screen.py chip.bin COPPERLIST sortie_prefixe
-Ecrit <prefixe>.png (composition), <prefixe>_pf1.png, <prefixe>_pf2.png et <prefixe>_spr.png.
+Usage: amiga_screen.py chip.bin COPPERLIST output_prefix
+Writes <prefix>.png (composition), <prefix>_pf1.png, <prefix>_pf2.png and <prefix>_spr.png.
 """
 import os
 import struct
@@ -20,10 +20,10 @@ sys.path.insert(0, os.path.dirname(__file__))
 import copper  # noqa: E402
 
 W, H, TOP = 320, 200, 0x2C
-HPOS_DEBUT = 0x40  # position horizontale copper (color clocks) du debut de l'affichage (DIWSTRT $..81)
-HPOS_FIN = 0xE0    # fin de l'affichage (DIWSTOP $..c1)
-# Fenetre d'affichage du jeu (DIWSTRT $2c90 / DIWSTOP $f4b0, ecrits par le CPU en $2a4f2) :
-# 288 px visibles, de la position $90 a $1b0. Les images produites sont recadrees dessus.
+HPOS_DEBUT = 0x40  # copper horizontal position (colour clocks) of the start of the display (DIWSTRT $..81)
+HPOS_FIN = 0xE0    # end of the display (DIWSTOP $..c1)
+# Display window of the game (DIWSTRT $2c90 / DIWSTOP $f4b0, written by the CPU at $2a4f2):
+# 288 px visible, from position $90 to $1b0. The pictures produced are cropped to it.
 FENETRE = (0x90 - 0x81, 0x1B0 - 0x81)
 
 
@@ -32,7 +32,7 @@ def rgb(w):
 
 
 def sprite_chain(mem, addr, from_line):
-    """Liste des (vstart, vstop, hstart, attache, adresse_donnees) d'une chaine de sprite."""
+    """List of the (vstart, vstop, hstart, attached, data_address) of a sprite chain."""
     out = []
     for _ in range(64):
         pos, ctl = struct.unpack(">HH", mem[addr:addr + 4])
@@ -50,7 +50,7 @@ def sprite_chain(mem, addr, from_line):
 
 
 def sprite_lines(mem, ent):
-    """Lignes (2 mots) d'un sprite -> tableau (h, 16) de valeurs 0..3."""
+    """Lines (2 words) of a sprite -> array (h, 16) of values 0..3."""
     vstart, vstop, _, _, a = ent
     h = vstop - vstart
     raw = np.frombuffer(mem[a:a + h * 4], ">u2").reshape(h, 2)
@@ -59,7 +59,7 @@ def sprite_lines(mem, ent):
 
 
 def sprite_visible(bplcon2, pair, p1, p2):
-    """Priorite Amiga : la paire de sprites `pair` est devant un playfield si pair < PFxP."""
+    """Amiga priority: the sprite pair `pair` is in front of a playfield if pair < PFxP."""
     pf1p, pf2p = bplcon2 & 7, (bplcon2 >> 3) & 7
     if p1 and pair >= pf1p:
         return False
@@ -70,8 +70,8 @@ def sprite_visible(bplcon2, pair, p1, p2):
 
 def render_sprites(mem, cop, line_colors, out, spr_img, line_bplcon2=None, pf1=None, pf2=None,
                    seulement=None):
-    """Dessine les sprites ; `seulement` = ensemble de numeros de sprites a dessiner (tous si None)."""
-    # pointeurs de sprite ecrits par la copperlist, avec la ligne ou ils sont poses
+    """Draws the sprites; `seulement` = set of sprite numbers to draw (all if None)."""
+    # sprite pointers written by the copper list, with the line where they are set
     line, cur, sets = 0, [0] * 8, []
     for _, kind, a, b in copper.decode(mem, cop):
         if kind == "WAIT":
@@ -87,7 +87,7 @@ def render_sprites(mem, cop, line_colors, out, spr_img, line_bplcon2=None, pf1=N
     for i, addr, l0 in sets:
         ents[i] += sprite_chain(mem, addr, l0)
     pals = np.array([[rgb(c) for c in lc] for lc in line_colors], np.uint8)  # (H, 32, 3)
-    render_sprites.alpha = np.zeros((H, W), np.uint8)  # 1 = pixel de sprite
+    render_sprites.alpha = np.zeros((H, W), np.uint8)  # 1 = sprite pixel
     for pair in range(4):
         even, odd = ents[2 * pair], ents[2 * pair + 1]
         attached_odd = {(e[0], e[2]): e for e in odd if e[3]}
@@ -96,7 +96,7 @@ def render_sprites(mem, cop, line_colors, out, spr_img, line_bplcon2=None, pf1=N
                 continue
             for e in lst:
                 if spr % 2 == 1 and e[3]:
-                    continue  # dessine avec son sprite pair
+                    continue  # drawn with its even sprite
                 px = sprite_lines(mem, e)
                 att = attached_odd.get((e[0], e[2])) if spr % 2 == 0 else None
                 if att is not None:
@@ -122,9 +122,9 @@ def render_sprites(mem, cop, line_colors, out, spr_img, line_bplcon2=None, pf1=N
 
 
 def render(mem, cop, mods=(0x2C, 0x28), couleurs=None):
-    # Modulos ecrits par le CPU avant la copperlist (plaine : $2a4d2) : BPL1MOD, BPL2MOD ;
-    # couleurs : celles des registres au debut de l'image (etat.couleurs : les couleurs que le
-    # CPU ecrit hors de la copperlist, ex. 9-15 du fond des souterrains et du chateau)
+    # Modulos written by the CPU before the copper list (plain: $2a4d2): BPL1MOD, BPL2MOD;
+    # colours: those of the registers at the start of the frame (etat.couleurs: the colours the
+    # CPU writes outside the copper list, e.g. 9-15 of the background of the underground and the castle)
     regs = {0x108: mods[0], 0x10A: mods[1], 0x102: 0}
     ptr = [0] * 6
     colors = list(couleurs) if couleurs else [0] * 32
@@ -137,8 +137,8 @@ def render(mem, cop, mods=(0x2C, 0x28), couleurs=None):
     out = np.zeros((H, W, 3), np.uint8)
     for y in range(H):
         vpos = TOP + y
-        # appliquer les instructions jusqu'au WAIT d'une ligne posterieure
-        # instructions jusqu'au debut de la partie visible de la ligne (WAIT h <= HPOS_DEBUT)
+        # apply the instructions up to the WAIT of a later line
+        # instructions up to the start of the visible part of the line (WAIT h <= HPOS_DEBUT)
         def step(stop_h):
             nonlocal pc
             while pc < len(prog):
@@ -165,9 +165,9 @@ def render(mem, cop, mods=(0x2C, 0x28), couleurs=None):
         for i in range(6):
             buf = np.frombuffer(mem[ptr[i]:ptr[i] + 42], np.uint8)
             line.append(np.unpackbits(buf))
-        # DDFSTRT $38 (20 mots, pas de mot d'avance) : le 1er pixel lu s'affiche en $81 + decalage
-        # fin (BPLCON1), comme un sprite en HSTART $81 ; les d premiers pixels sont vides.
-        # (Avant le 2026-10-07 : un mot trop tot, playfields 16 px trop a gauche.)
+        # DDFSTRT $38 (20 words, no word ahead): the 1st pixel read shows at $81 + fine
+        # shift (BPLCON1), like a sprite at HSTART $81; the first d pixels are empty.
+        # (Before 2026-10-07: one word too early, playfields 16 px too far left.)
         line = [np.concatenate([np.zeros(16, np.uint8), b_]) for b_ in line]
         d1, d2 = regs[0x102] & 15, (regs[0x102] >> 4) & 15
         a = sum(line[p][16 - d1:16 - d1 + W].astype(np.uint8) << k for k, p in enumerate((0, 2, 4)))
@@ -175,13 +175,13 @@ def render(mem, cop, mods=(0x2C, 0x28), couleurs=None):
         pf1[y], pf2[y] = a, b
         line_colors.append(list(colors))
         line_bplcon2.append(regs.get(0x104, 0x24))
-        # segments : chaque WAIT de cette ligne dans la zone visible change la palette a partir de x
+        # segments: each WAIT of this line in the visible area changes the palette from x on
         x0 = 0
         while True:
             nxt = prog[pc] if pc < len(prog) else None
             split = None
             if nxt and nxt[1] == "WAIT" and nxt[2] == vpos and nxt[3] * 2 < HPOS_FIN:
-                split = min(W, max(x0, nxt[3] * 4 - 0x81))  # h (color clocks) -> pixel ecran
+                split = min(W, max(x0, nxt[3] * 4 - 0x81))  # h (colour clocks) -> screen pixel
             x1 = W if split is None else split
             pal = np.array([rgb(c) for c in colors], np.uint8)
             seg = slice(x0, x1)
@@ -196,7 +196,7 @@ def render(mem, cop, mods=(0x2C, 0x28), couleurs=None):
             mod = regs[0x108] if i % 2 == 0 else regs[0x10A]
             mod -= 0x10000 if mod & 0x8000 else 0
             ptr[i] += 40 + mod
-        step(0x1FF)  # fin de ligne (bordure) : appliquer le reste avant la ligne suivante
+        step(0x1FF)  # end of the line (border): apply the rest before the next line
     spr = np.zeros((H, W, 3), np.uint8)
     render_sprites(mem, cop, line_colors, out, spr, line_bplcon2, pf1, pf2)
     render.line_colors = line_colors
@@ -204,7 +204,7 @@ def render(mem, cop, mods=(0x2C, 0x28), couleurs=None):
 
 
 def line_palettes(mem, cop, mods=(0x2C, 0x28)):
-    """Palette (32 couleurs $0RGB) visible sur chacune des 200 lignes."""
+    """Palette (32 colours $0RGB) visible on each of the 200 lines."""
     render(mem, cop, mods)
     return render.line_colors
 

@@ -1,55 +1,67 @@
-# Evolution du kit
+# History of the kit
 
-## 0.3 (a venir)
-- squelette en anglais (pour des projets publiables) : noms (`falcon.i`, `ikbd.i`, `lzb.i`, options `-D`,
-  variables des scripts), commentaires, scripts, outils Python et C, docs modeles (`docs/analysis.md`,
-  `docs/hardware-tests.md`), `CLAUDE.md` modele (regle : code, commentaires, docs et commits en anglais,
-  explications au proprietaire en francais), `new-port.sh` (`{{TITLE}}`, `{{GAME}}`..., `TOOLS=`) ;
-  `src/outils/` -> `src/utils/`, `fige.sh` -> `freeze.sh`, `serie.sh` -> `series.sh`, `son.sh` -> `sound.sh` ;
-  messages des programmes en anglais ; `bancmem.s` : etiquette `text` (directive) renommee ;
-- verifie : les 36 programmes et variantes d'options (DEMO, BANCMEM, RASTEST x 12 options) identiques au
-  bit pres apres renommage et traduction des commentaires ; puis messages seuls changes ; sous Hatari :
-  DEMO (capture), captures figees identiques au pixel pres (ancien `fige.sh` / `freeze.sh`), keytest
-  (droite / temoin), BANCMEM (resultats), RASTEST ;
-- `migrate/` : table des noms (`0.3-english.txt`) et outil de renommage d'un projet (`rename.py`, essai a
-  blanc par defaut, collisions, anciens noms restes dans les commentaires) ; procedure : `migrate/README.md` ;
-- `FRAMEWORK.md`, modules et skill : restent en francais, noms mis a jour.
+## 0.3 (upcoming)
+- skeleton in English (for projects that can be published): names (`falcon.i`, `ikbd.i`, `lzb.i`, `-D`
+  options, script variables), comments, scripts, Python and C tools, template docs (`docs/analysis.md`,
+  `docs/hardware-tests.md`), template `CLAUDE.md` (rule: code, comments, docs and commits in English,
+  explanations to the owner in French), `new-port.sh` (`{{TITLE}}`, `{{GAME}}`..., `TOOLS=`);
+  `src/outils/` -> `src/utils/`, `fige.sh` -> `freeze.sh`, `serie.sh` -> `series.sh`, `son.sh` -> `sound.sh`;
+  messages of the programs in English; `bancmem.s`: label `text` (a directive) renamed;
+- checked: the 36 programs and option variants (DEMO, BANCMEM, RASTEST x 12 options) identical to the
+  bit after renaming and translating the comments; then only the messages changed; under Hatari:
+  DEMO (capture), frozen captures identical to the pixel (former `fige.sh` / `freeze.sh`), keytest
+  (right / control), BANCMEM (results), RASTEST;
+- `migrate/`: table of the names (`0.3-english.txt`) and a tool to rename a project (`rename.py`, dry
+  run by default, collisions, old names left in comments); procedure: `migrate/README.md`;
+- `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
-## A venir
-- squelette : `falcon.i` remet en noir les marges VGA apres le changement de mode du demarrage
-  (`clear_margins`) : `VsetScreen` efface tout l'ecran de 320x240 a la couleur du fond du bureau (EmuTOS :
-  blanc), bandes blanches au-dessus et au-dessous de l'image en vraies couleurs (en 8 bits, couleur 0 du jeu :
-  invisible si elle est noire) ; de velocity-falcon c53e73c ; teste dans un projet cree (DEMO : RGB, VGA, TT)
-  et dans Velocity (titre, menus, course en VGA) ; test C1 de `docs/hardware-tests.md` precise.
-- `migrate/rename.py` : un nom colle a `-D` (`-DFIGE=n`) n'etait pas remplace (le `D` precedent empechait de
-  le reconnaitre) : variantes assemblees sans l'option, sans erreur (captures de `freeze.sh` fausses) ;
-  corrige (debut de nom : apres `-D` ou hors d'un identifiant), teste sur `-DFIGE=$n`, `-DSANS_MESURE_VBL`,
-  `OPTS := -DFIGE=40`, `-DFEN_X0=0` et des temoins (`XDFIGE`, `-DFIGEX` inchanges).
-- squelette : `falcon.i` force le 50 Hz en RGB (`mode_pal` : VsetMode apres le VsetScreen du demarrage ; bureau en
-  NTSC sur un vrai Falcon, TOS 4.04 : 60 Hz sinon) et mesure la VBL au lancement (`mesure_vbl`, `vbl_60` si 60 Hz ;
-  `-DVBL_60`, `-DSANS_MESURE_VBL`, `-DTEST_MESURE_VBL`) ; `bancmem.s` : `mode_pal` apres le passage en 16 bits ;
-  `FRAMEWORK.md` section 8, test B4 de `docs/tests-materiel.md` (de beast-falcon 28de99b, verifie sur un Falcon).
+## Upcoming
+- the whole kit in English: `FRAMEWORK.md`, `README.md`, `CLAUDE.md` (rule: everything in English, plain
+  ASCII; explanations to the owner in French), this file, the skill, `migrate/README.md`, the modules
+  (documents and code comments; the code keeps Beast's names). Module folders and documents renamed:
+  `amiga-analyse/` -> `amiga-analysis/`, `son-paula/` -> `paula-sound/` (`son.md` -> `sound.md`),
+  `paquets/` -> `packages/` (`memoire-4mo.md` -> `memory-4mb.md`), `tests-materiel/` -> `hardware-tests/`
+  (`tests-materiel.md` -> `hardware-tests.md`, `experience-copper.md` -> `copper-experiment.md`),
+  `disquettes/` -> `floppies/` (`disquettes.md` -> `floppies.md`). `FRAMEWORK.md` also gains Velocity's
+  findings (DSP as a 3D geometry coprocessor, the real DSP about half as fast as Hatari's, falcon-mpeg
+  for sampled music). Checked: the code of the modules identical apart from comments, docstrings and
+  messages (comparison without comments, Python ASTs, `son.a56` assembled to the same a56 output); the
+  three template comments that named the old module paths (`amiga.sh`, `lzb.i`, `rastest.s`) updated,
+  the programs of a created project identical to the bit (md5).
+- skeleton: `falcon.i` makes the VGA margins black again after the startup mode change
+  (`clear_margins`): `VsetScreen` clears the whole 320x240 screen with the desktop's background colour (EmuTOS:
+  white), white bands above and below the picture in true colour (in 8 bits, the game's colour 0:
+  invisible if it is black); from velocity-falcon c53e73c; tested in a created project (DEMO: RGB, VGA, TT)
+  and in Velocity (title, menus, race in VGA); test C1 of `docs/hardware-tests.md` made precise.
+- `migrate/rename.py`: a name stuck to `-D` (`-DFIGE=n`) was not replaced (the preceding `D` prevented
+  recognising it): variants assembled without the option, without an error (wrong `freeze.sh` captures);
+  fixed (start of a name: after `-D` or outside an identifier), tested on `-DFIGE=$n`, `-DSANS_MESURE_VBL`,
+  `OPTS := -DFIGE=40`, `-DFEN_X0=0` and controls (`XDFIGE`, `-DFIGEX` unchanged).
+- skeleton: `falcon.i` forces 50 Hz in RGB (`mode_pal`: VsetMode after the startup VsetScreen; desktop in
+  NTSC on a real Falcon, TOS 4.04: 60 Hz otherwise) and measures the VBL at startup (`mesure_vbl`, `vbl_60` at 60 Hz;
+  `-DVBL_60`, `-DSANS_MESURE_VBL`, `-DTEST_MESURE_VBL`); `bancmem.s`: `mode_pal` after switching to 16 bits;
+  `FRAMEWORK.md` section 8, test B4 of `docs/tests-materiel.md` (from beast-falcon 28de99b, checked on a Falcon).
 
 ## 0.2 (2026-10-17)
-Enseignements de Beast v0.5 (Falcon, STE 4 Mo, STE 1 Mo sur disquettes) :
-- squelette : `ikbd.i` releve les commandes a chaque VBL (`commandes_lire`, `commandes_instant`, `cmd_vbl` dans la
-  file VBL du TOS, `cmd_releve`), `lire_pad` sous interruptions masquees ; `demo.s` s'en sert ; `keytest.sh` ne
-  bloque plus quand Hatari a fini avant l'appui (ecriture dans la FIFO bornee) ; teste dans un projet cree
-  (Falcon RGB, VGA, TT ; fleche droite contre touche temoin) ;
-- `FRAMEWORK.md` : commandes a chaque VBL (mesure 4/8 -> 8/8), decompression sur place (`ecart + flux`), ecrans
-  noirs pendant les chargements, images retournees au dessin, pieges Hatari/TOS (TOS 1.62 + `--auto` + chemin long,
-  moyenne resolution, debogueur, `--fastfdc`, references de comparaison propres) et zsh ; nouvelles sections 14
-  (cible STE, AGT), 15 (version disquettes), 16 (plusieurs versions, depots freres, unifdef) ;
-- module `disquettes/` (de beast-ste-1m) : images `.ST`, PRG auto-decompactant, changement de support force,
-  demande de disquette ;
-- skill et README : cibles STE et disquettes.
+Lessons of Beast v0.5 (Falcon, STE 4 MB, STE 1 MB on floppies):
+- skeleton: `ikbd.i` reads the controls at each VBL (`commandes_lire`, `commandes_instant`, `cmd_vbl` in the
+  TOS's VBL queue, `cmd_releve`), `lire_pad` with interrupts masked; `demo.s` uses it; `keytest.sh` no longer
+  hangs when Hatari finished before the press (bounded write into the FIFO); tested in a created project
+  (Falcon RGB, VGA, TT; right arrow against a control key);
+- `FRAMEWORK.md`: controls at each VBL (measured 4/8 -> 8/8), in-place decompression (`gap + stream`), black
+  screens during the loadings, mirrored pictures made while drawing, Hatari/TOS traps (TOS 1.62 + `--auto` + long
+  path, medium resolution, debugger, `--fastfdc`, clean comparison references) and zsh; new sections 14
+  (STE target, AGT), 15 (floppy version), 16 (several versions, sister repositories, unifdef);
+- module `disquettes/` (from beast-ste-1m): `.ST` images, self-unpacking PRG, forced media change,
+  floppy request;
+- skill and README: STE and floppy targets.
 
 ## 0.1 (2026-10-11)
-Premiere version, extraite de Shadow of the Beast v0.3 :
-- methode (`FRAMEWORK.md`) ;
-- squelette : `falcon.i` (fenetre parametrable : `FEN_X0`, `FEN_LARG`, `FEN_H`), `ikbd.i`
-  (+ `JOY_*`, `TOUCHE_ESPACE`), `lzb.i` (nouveau : `lzb_charger`, d'un coup), `demo.s` (nouveau),
-  scripts generalises (`fige.sh`, `kit-test.sh`, `memtrace.sh`, `bench.sh`, `amiga.sh`) ;
-- modules a adapter : son Paula/DSP + TT, paquets par tableau et versions decalees, analyse Amiga,
-  docs de Beast en exemple ;
-- skill Claude Code `atari-port`.
+First version, extracted from Shadow of the Beast v0.3:
+- method (`FRAMEWORK.md`);
+- skeleton: `falcon.i` (configurable window: `FEN_X0`, `FEN_LARG`, `FEN_H`), `ikbd.i`
+  (+ `JOY_*`, `TOUCHE_ESPACE`), `lzb.i` (new: `lzb_charger`, in one go), `demo.s` (new),
+  generalised scripts (`fige.sh`, `kit-test.sh`, `memtrace.sh`, `bench.sh`, `amiga.sh`);
+- modules to adapt: Paula/DSP + TT sound, packages per level and shifted versions, Amiga analysis,
+  Beast's docs as examples;
+- Claude Code skill `atari-port`.

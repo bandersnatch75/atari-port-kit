@@ -1,347 +1,355 @@
-# La methode : porter un jeu vers le Falcon030 / TT030 / CT60 (et le STE)
+# The method: porting a game to the Falcon030 / TT030 / CT60 (and the STE)
 
-Issue du portage de Shadow of the Beast (Amiga -> Falcon, 2026-10, `~/Projets/beast-falcon`), puis de ses
-versions STE (`~/Projets/beast-ste` : 4 Mo, disque dur ; `~/Projets/beast-ste-1m` : 1 Mo, 3 disquettes ; sections
-14 a 16).
-Ce qui suit est ce qui a marche, ce qui a coute du temps, et les reperes chiffres. Le framework
-evolue a chaque portage (section 13) : ce qui est encore trop propre a Beast est signale.
+From the port of Shadow of the Beast (Amiga -> Falcon, 2026-10, `~/Projets/beast-falcon`), then of its
+STE versions (`~/Projets/beast-ste`: 4 MB, hard disk; `~/Projets/beast-ste-1m`: 1 MB, 3 floppies; sections
+14 to 16).
+What follows is what worked, what cost time, and the measured figures. The framework evolves with
+each port (section 13): what is still too specific to Beast is flagged.
 
-## 0. Principes
+## 0. Principles
 
-1. **D'abord une version conforme a l'original** (memes vitesses, memes valeurs, meme rendu), sur
-   la machine de reference (Falcon 16 MHz, 14 Mo, RGB). Les variantes (4 Mo, 50 img/s, VGA, TT,
-   CT60, "remastered") viennent ensuite, sans leur fermer la porte.
-2. **Logique a 50 Hz fixe, rendu separe** (decisions 1 et 2 du `CLAUDE.md` modele). C'est ce qui
-   a permis ensuite VGA (60 Hz), TT, CT60 et le mode 50 img/s sans toucher a la logique.
-3. **Mesurer avant de decider, profiler avant d'optimiser.** Les intuitions sur le Falcon ont ete
-   souvent fausses (deroulage inutile, Blitter sans gain, DSP inutile pour le rendu).
-4. **Le rendu de reference ne bouge pas** : toute optimisation garde un rendu identique au pixel
-   pres (captures figees comparees). C'est le garde-fou qui permet d'optimiser vite.
-5. **Tout se verifie par l'image** : captures automatiques sous Hatari (sans fenetre), lues et
-   comparees ; jamais "ca devrait marcher".
-6. **Le proprietaire teste avant chaque commit** (Hatari, original dans son emulateur) ; ses
-   observations corrigent les deductions faites sur le code statique.
-7. **Tout ce qu'Hatari n'emule pas va dans `docs/hardware-tests.md`**, au fil de l'eau.
-8. **Les documents vivent avec le code** : analyse de l'original, decisions datees, mesures,
-   essais abandonnes (avec leurs chiffres : ils evitent de refaire le meme chemin).
+1. **First a version faithful to the original** (same speeds, same values, same rendering), on
+   the reference machine (Falcon 16 MHz, 14 MB, RGB). The variants (4 MB, 50 fps, VGA, TT,
+   CT60, "remastered") come next, without closing the door on them.
+2. **Logic at a fixed 50 Hz, rendering separate** (decisions 1 and 2 of the template `CLAUDE.md`). This
+   is what later allowed VGA (60 Hz), TT, CT60 and the 50 fps mode without touching the logic.
+3. **Measure before deciding, profile before optimising.** Intuitions about the Falcon were
+   often wrong (useless unrolling, Blitter without gain, DSP useless for the rendering).
+4. **The reference rendering does not move**: every optimisation keeps a rendering identical to
+   the pixel (frozen captures compared). This is the safeguard that allows optimising fast.
+5. **Everything is checked by the picture**: automatic captures under Hatari (no window), read and
+   compared; never "it should work".
+6. **The owner tests before each commit** (Hatari, the original in its emulator); their
+   observations correct the deductions made from the static code.
+7. **Everything Hatari does not emulate goes into `docs/hardware-tests.md`**, as you go.
+8. **The documents live with the code**: analysis of the original, dated decisions, measures,
+   abandoned attempts (with their figures: they avoid walking the same path twice).
 
-## 1. Demarrer un portage (jour 1)
+## 1. Starting a port (day 1)
 
 ```bash
-~/Projets/atari-port-kit/new-port.sh ~/Projets/<jeu>-falcon "Titre du jeu" JEU
+~/Projets/atari-port-kit/new-port.sh ~/Projets/<game>-falcon "Game title" GAME
 ```
-- `TOOLS=~/Projets/beast-falcon` devant la commande : reprend les outils deja compiles.
-- Remplir les `{{...}}` restants de `CLAUDE.md` et `readme.txt` (le script les liste).
-- `make && scripts/shot.sh DEMO.PRG 400` : le squelette (`src/demo.s`) doit afficher un degrade
-  et un carre ; `scripts/run.sh` pour jouer avec (fleches, Espace, Echap).
-- Mettre l'original de cote dans `orig/` (gitignore), avec de quoi le lancer (`scripts/amiga.sh`
-  pour un jeu Amiga : FS-UAE + WHDLoad ; adapter pour ST, arcade...).
-- Premier commit, puis branche par grand chantier si utile.
+- `TOOLS=~/Projets/beast-falcon` in front of the command: reuses the tools already built.
+- Fill in the remaining `{{...}}` of `CLAUDE.md` and `readme.txt` (the script lists them).
+- `make && scripts/shot.sh DEMO.PRG 400`: the skeleton (`src/demo.s`) must show a gradient
+  and a square; `scripts/run.sh` to play with it (arrows, Space, Esc).
+- Put the original aside in `orig/` (gitignored), with what is needed to run it (`scripts/amiga.sh`
+  for an Amiga game: FS-UAE + WHDLoad; adapt for ST, arcade...).
+- First commit, then a branch per big piece of work if useful.
 
-Le squelette contient le socle eprouve : `falcon.i` (init/restauration, VGA, TT, CT60, memoire
-rapide), `ikbd.i` (clavier, joystick, joypad), `lzb.i` (donnees compressees), les scripts
-Hatari, les outils de test sur vraie machine (`BANCMEM`, `RASTEST`) et la doc de tests generique.
-`demo.s` est le modele de boucle de jeu : a lire avant d'ecrire la boucle du jeu.
+The skeleton holds the proven base: `falcon.i` (init/restore, VGA, TT, CT60, fast
+RAM), `ikbd.i` (keyboard, joystick, joypad), `lzb.i` (compressed data), the Hatari
+scripts, the test tools for a real machine (`BANCMEM`, `RASTEST`) and the generic test document.
+`demo.s` is the model of the game loop: read it before writing the game's loop.
 
-## 2. Phase 1 : analyser l'original
+## 2. Phase 1: analysing the original
 
-- **Extraire** les fichiers du jeu (format disque, compression : ex. ByteKiller pour Beast,
-  `modules/amiga-analyse/bytekiller.py`) vers `assets/extracted/` (gitignore).
-- **Desassembler par descente recursive** (`rdisasm.py` : suit les branchements depuis des
-  points d'entree, fichier de labels "ADR nom" enrichi au fil de l'analyse). Reconstituer
-  l'image memoire du jeu au lancement (`memimage.py`, ordre de chargement du loader).
-- **Analyse dynamique** : etats sauvegardes de l'emulateur (FS-UAE : F12 > Save state ;
-  `etat.py` extrait la chip RAM, `amiga_screen.py` reconstruit l'ecran depuis la copperlist :
-  playfields, sprites). Le proprietaire fournit les etats aux endroits demandes.
-- **Pieges** : le code de l'interruption VBL et les appels relatifs (`bsr`) echappent aux
-  recherches par adresse ; une deduction statique est "a confirmer" tant qu'elle n'est pas vue
-  (Beast : un arbre "qui revient tous les 512 px" faux, un dirigeable oublie, un puits vert au
-  lieu de gris).
-- Tout noter dans `docs/analysis.md` (cartes memoire, formats, routines, adresses) : c'est la
-  reference de tout le reste du projet. Beast : 1200 lignes, consultees en permanence.
-- **Reprendre les valeurs telles quelles** (vitesses, tables, durees en VBL de 50 Hz PAL) ; si
-  l'original est NTSC (60 Hz), decider explicitement de la conversion et la noter.
+- **Extract** the game's files (disk format, compression: e.g. ByteKiller for Beast,
+  `modules/amiga-analysis/bytekiller.py`) into `assets/extracted/` (gitignored).
+- **Disassemble by recursive descent** (`rdisasm.py`: follows the branches from entry
+  points, a label file "ADDR name" enriched as the analysis goes). Rebuild the game's memory
+  image at startup (`memimage.py`, load order of the loader).
+- **Dynamic analysis**: saved states of the emulator (FS-UAE: F12 > Save state;
+  `etat.py` extracts the chip RAM, `amiga_screen.py` rebuilds the screen from the copper list:
+  playfields, sprites). The owner provides the states at the requested places.
+- **Traps**: the code of the VBL interrupt and relative calls (`bsr`) escape searches by
+  address; a static deduction is "to be confirmed" as long as it is not seen
+  (Beast: a tree "coming back every 512 px" that was wrong, a forgotten airship, a green well
+  instead of grey).
+- Write everything down in `docs/analysis.md` (memory maps, formats, routines, addresses): it is the
+  reference for the whole rest of the project. Beast: 1200 lines, consulted all the time.
+- **Take the values as they are** (speeds, tables, durations in 50 Hz PAL VBLs); if
+  the original is NTSC (60 Hz), decide the conversion explicitly and write it down.
 
-## 3. Phase 2 : prototype et choix du moteur
+## 3. Phase 2: prototype and choice of the engine
 
-Avant d'ecrire le jeu : un prototype du pire ecran (le plus de couches, le plus de mouvement),
-mesure (`-DBENCH=1`, `scripts/bench.sh`), en deux ou trois architectures.
+Before writing the game: a prototype of the worst screen (the most layers, the most movement),
+measured (`-DBENCH=1`, `scripts/bench.sh`), in two or three architectures.
 
-Reperes de Beast (parallaxe a 11 bandes + premier plan + sprites, fenetre 288x200) :
-| moteur | plaine | foret dense |
+Figures from Beast (11-band parallax + foreground + sprites, 288x200 window):
+| engine | plain | dense forest |
 |---|---|---|
-| true color 16 bits (RGB565) | 26 img/s | 16 img/s |
-| 8 bits plans entrelaces facon "dual playfield" | 41 img/s | 37 img/s |
+| 16-bit true colour (RGB565) | 26 fps | 16 fps |
+| 8-bit interleaved planes, "dual playfield" style | 41 fps | 37 fps |
 
-Retenu pour Beast : **8 bits, plans 0-4 = fond, 5-7 = premier plan, priorite par la palette,
-objets dans les index libres, decalages fins precalcules (16 versions)**. Contraintes : budget de
-couleurs par couche (palette par niveau) et memoire (~4 Mo de precalculs pour la plaine).
+Chosen for Beast: **8 bits, planes 0-4 = background, 5-7 = foreground, priority through the palette,
+objects in the free indexes, fine shifts precomputed (16 versions)**. Constraints: colour budget
+per layer (palette per level) and memory (~4 MB of precomputed data for the plain).
 
-Faits mesures qui guident le choix (Hatari, Falcon 16 MHz) :
-- **La memoire est le facteur limitant**, pas les instructions : ~0,13 us par octet lu ou ecrit,
-  une image de 20 ms = ~155 Ko de trafic. Copier 36 Ko = 9 ms (`move.l` ou `movem.l`, pareil).
-  Il faut lire et ecrire moins d'octets ; derouler les boucles ne sert a rien.
-- **Cache d'instructions de 256 octets** : une boucle deroulee qui en sort relit son code
-  (fond 8,3 -> 11 ms). Garder les boucles chaudes courtes, les cas rares hors de la boucle.
-- Cache de donnees : aide les lectures repetees (tuile vide relue), pas les flux.
-- **Blitter** : pas de gain (CPU et Blitter attendent la ST-RAM au meme rythme).
-- **DSP** : parfait pour le son ; inutile pour le rendu (pas d'acces a l'ecran).
-- **Rasters du Videl** (palette ou adresse en cours de trame) : non rendus par Hatari, donc
-  impossibles a construire et verifier ; peut-etre sur vrai Falcon (`RASTEST.PRG`).
-- Decaler au dessin depuis la version 0 (registres, mot voisin en cache) coute presque autant
-  qu'une version precalculee (8,4 contre 8,2 ms) : utile pour economiser la memoire (4 Mo).
+Measured facts that guide the choice (Hatari, Falcon 16 MHz):
+- **Memory is the limiting factor**, not the instructions: ~0.13 us per byte read or written,
+  a 20 ms frame = ~155 KB of traffic. Copying 36 KB = 9 ms (`move.l` or `movem.l`, the same).
+  Read and write fewer bytes; unrolling loops is useless.
+- **256-byte instruction cache**: an unrolled loop that leaves it reloads its code
+  (background 8.3 -> 11 ms). Keep the hot loops short, the rare cases out of the loop.
+- Data cache: helps repeated reads (an empty tile read again), not streams.
+- **Blitter**: no gain (CPU and Blitter wait for the ST-RAM at the same rate).
+- **DSP**: perfect for the sound; useless for 2D rendering (no access to the screen). For 3D, a
+  geometry coprocessor (Velocity, 2026-10: transforms and projection on the DSP, spans on the 68030).
+- **Videl rasters** (palette or address changed during the frame): not rendered by Hatari, so
+  impossible to build and check; maybe on a real Falcon (`RASTEST.PRG`).
+- Shifting while drawing from version 0 (registers, neighbouring word in cache) costs almost as much
+  as a precomputed version (8.4 against 8.2 ms): useful to save memory (4 MB).
 
-Noter la decision, les chiffres et les alternatives dans `docs/decisions.md` (et `CLAUDE.md`).
+Write the decision, the figures and the alternatives in `docs/decisions.md` (and `CLAUDE.md`).
 
-## 4. Phase 3 : implementer, tableau par tableau
+## 4. Phase 3: implementing, level by level
 
-- **Boucle de jeu** (modele : `demo.s`) : ticks de 50 Hz ecoules (`clock50`, 4 au plus),
-  logique par tick, puis un rendu dans l'ecran cache, `show_screen`, `vsync`, echange.
-- **Variantes de compilation** (`-D`), dans le Makefile, chacune documentee dans `CLAUDE.md` :
-  - `AUTOTEST=n` : joystick simule par un scenario deterministe (captures sans intervention) ;
-  - depart a un endroit precis (`DEBUT`, positions, objets deja pris, etat du monde) pour
-    tester un passage sans y aller a la main ;
-  - `FREEZE=n` : un tick par image, puis l'image n reste (captures comparables au pixel pres) ;
-  - `BENCH`, `MESURE`, `BARRE` (barre du temps de travail a l'ecran), `DEBUG_MEM` (variables
-    recopiees en `$3e0` et lues par `scripts/memtrace.sh`).
-  Verifier qu'une variante differe vraiment (`md5` des .PRG ; sous zsh, `$opts` n'est pas
-  decoupe : `bash -c` ou `${=opts}`).
-- **Verifier chaque etape par l'image** : `shot.sh` (une capture), `series.sh` (animation image par
-  image), `keytest.sh` (une touche tenue + un temoin sans effet), comparaison a un etat de
-  l'original (`compare_etat.py` : premier plan et fond, hors sprites, decalage horizontal).
-- **Commandes relevees a chaque VBL** (`controls_read`, `ikbd.i` du squelette) : quand plusieurs ticks
-  s'enchainent (25 img/s, image lente), lire l'etat du moment a chaque tick perd un appui bref (enfonce puis
-  relache entre deux images) : mesure dans Beast Falcon, un appui d'une VBL donnait un coup de poing 4 fois sur 8,
-  8 sur 8 avec le releve. Outils de test : feu pendant une seule VBL (`-DAPPUI_BREF=n`, compteur `$462`),
-  comportement d'avant (`-DSANS_CUMUL`).
-- **Rendu par couche** : fond, premier plan, objets ; ne redessiner que ce qui change (groupes
-  "salis" par les objets, par ecran : avec deux ecrans alternes, chacun a deux ticks de retard).
-- Donnees converties par Python (`tools-py/make_assets.py <cible>`, regles du Makefile), jamais
-  a la main ; constantes partagees dans `build/data/*.i`.
-- Le proprietaire joue chaque etape avant le commit et compare a l'original.
+- **Game loop** (model: `demo.s`): 50 Hz ticks elapsed (`clock50`, 4 at most),
+  logic per tick, then one rendering into the hidden screen, `show_screen`, `vsync`, swap.
+- **Build variants** (`-D`), in the Makefile, each documented in `CLAUDE.md`:
+  - `AUTOTEST=n`: joystick simulated by a deterministic scenario (captures without anyone);
+  - start at a precise place (`DEBUT` in Beast, positions, objects already taken, state of the world)
+    to test a passage without going there by hand;
+  - `FREEZE=n`: one tick per frame, then frame n stays (captures comparable to the pixel);
+  - `BENCH`, `MESURE`, `BARRE` (Beast: bar of the working time on screen), `DEBUG_MEM` (variables
+    copied to `$3e0` and read by `scripts/memtrace.sh`).
+  Check that a variant really differs (`md5` of the .PRG; under zsh, `$opts` is not
+  split: `bash -c` or `${=opts}`).
+- **Check each step by the picture**: `shot.sh` (one capture), `series.sh` (animation frame by
+  frame), `keytest.sh` (a key held + a control key without effect), comparison with a state of
+  the original (`compare_etat.py`: foreground and background, sprites excluded, horizontal offset).
+- **Controls read at each VBL** (`controls_read`, `ikbd.i` of the skeleton): when several ticks
+  follow each other (25 fps, slow frame), reading the state of the moment at each tick loses a short
+  press (pressed then released between two frames): measured in Beast Falcon, a press of one VBL gave
+  a punch 4 times out of 8, 8 out of 8 with the reading. Test tools: fire during one VBL only
+  (`-DAPPUI_BREF=n` in Beast, counter `$462`), former behaviour (`-DSANS_CUMUL`).
+- **Rendering by layer**: background, foreground, objects; redraw only what changes (groups
+  "dirtied" by the objects, per screen: with two alternate screens, each is two ticks behind).
+- Data converted by Python (`tools-py/make_assets.py <target>`, Makefile rules), never
+  by hand; shared constants in `build/data/*.i`.
+- The owner plays each step before the commit and compares with the original.
 
-## 5. Son
+## 5. Sound
 
-Strategie de Beast (`modules/son-paula`, `docs/son.md` du module) : **executer le lecteur de
-musique d'origine (code 68000) sur le 68030 et imiter la puce son sur le DSP** plutot que de
-convertir la musique (approximatif).
-- Le lecteur tourne a la VBL (1 % du 68030) ; ses acces au materiel (`$dff0xx` de Paula,
-  DMACON, attentes actives) sont rediriges par une table de correctifs verifiee au
-  desassemblage ; caches vides apres correction (`flush_caches`).
-- Le DSP (`son.a56`) reechantillonne 8 voix (musique et bruitages separes) a 32780 Hz.
-- TT (pas de DSP) : le 68030 fait le mixage (`son_tt.i`, DMA 8 bits 12517 Hz, anneau rempli a
-  chaque VBL).
-- Reference : le meme lecteur dans un emulateur 68000 en Python (`son.py`, machine68k) -> WAV,
-  compare a l'enregistrement de Hatari (`scripts/sound.sh`).
-Pour un autre jeu Amiga : meme principe, nouvelle table de correctifs ; pour un jeu ST (YM) :
-le lecteur tourne tel quel (le Falcon a le YM2149).
+Beast's strategy (`modules/paula-sound`, the module's `sound.md`): **run the original music
+player (68000 code) on the 68030 and imitate the sound chip on the DSP** rather than
+converting the music (approximate).
+- The player runs at the VBL (1 % of the 68030); its hardware accesses (`$dff0xx` of Paula,
+  DMACON, busy waits) are redirected by a table of patches checked against the
+  disassembly; caches flushed after patching (`flush_caches`).
+- The DSP (`son.a56`) resamples 8 voices (music and sound effects separate) at 32780 Hz.
+- TT (no DSP): the 68030 does the mixing (`son_tt.i`, 8-bit DMA at 12517 Hz, ring filled at
+  each VBL).
+- Reference: the same player in a 68000 emulator in Python (`son.py`, machine68k) -> WAV,
+  compared with Hatari's recording (`scripts/sound.sh`).
+For another Amiga game: same principle, a new table of patches; for an ST game (YM):
+the player runs as it is (the Falcon has the YM2149). Music already as samples (MP3, PCM): the
+falcon-mpeg library (`~/Projets/falcon-mpeg`: MP3 on the DSP, PCM by DMA; Velocity).
 
-## 6. Donnees et memoire
+## 6. Data and memory
 
-- **Un fichier .DAT par tableau**, lu pendant l'ecran de chargement comme l'original (par
-  morceaux a chaque VBL : l'ecran de chargement reste anime), dans un tampon unique de la taille
-  du plus grand besoin ; acces par pointeurs `dat_<fichier>` (`modules/paquets`).
-- **Compression LZB** (`tools-c/lzb.c`, `src/lzb.i`) : format proche de LZ4, decompression sur
-  place par tranches (~2 Mo/s sous Hatari). Beast : 30 Mo -> 9 Mo.
-- **Versions decalees recalculees au chargement** plutot que stockees (`decalages.py`,
-  `gen_morceau`) : 9 Mo -> 3,2 Mo ; le calcul est verifie a la construction (numpy).
-- **Version 4 Mo** : memes fichiers au format compact, decalage fait au dessin, choisie au
-  lancement selon la memoire libre (EmuTOS 1.4 sur 4 Mo : 3,7 Mo libres). Rendu identique.
-- Verifier un chargement octet par octet : `-DDUMP` ecrit chaque paquet lu sur C:.
-- **Decompression sur place** : la place necessaire est `ecart + flux` (lue dans l'en-tete), un peu plus que la
-  taille decompressee (Beast STE : images de 32032 octets illisibles avec une limite de 32032 : il en fallait 32048).
-- **Ecrans noirs** : les mesurer (captures toutes les 25 VBL, classees noir / ecran de chargement / jeu) ; tout lire
-  pendant l'ecran de chargement (un paquet lu au premier dessin : 8 s de noir sur disquette) ; pendant un long
-  chargement sans ecran prevu, une image fixe sur l'ecran du TOS (hors du tas) plutot que le noir.
+- **One .DAT file per level**, read during the loading screen like the original (in
+  chunks at each VBL: the loading screen stays animated), into a single buffer the size
+  of the largest need; access through pointers `dat_<file>` (`modules/packages`).
+- **LZB compression** (`tools-c/lzb.c`, `src/lzb.i`): a format close to LZ4, decompressed in
+  place by slices (~2 MB/s under Hatari). Beast: 30 MB -> 9 MB.
+- **Shifted versions recomputed at load time** rather than stored (`decalages.py`,
+  `gen_morceau`): 9 MB -> 3.2 MB; the computation is checked at build time (numpy).
+- **4 MB version**: the same files in a compact format, shifting done while drawing, chosen at
+  startup from the free memory (EmuTOS 1.4 on 4 MB: 3.7 MB free). Identical rendering.
+- Check a load byte by byte: `-DDUMP` writes each package read to C:.
+- **In-place decompression**: the room needed is `gap + stream` (read in the header), a bit more than the
+  decompressed size (Beast STE: pictures of 32032 bytes unreadable with a limit of 32032: 32048 were needed).
+- **Black screens**: measure them (captures every 25 VBLs, sorted black / loading screen / game); read
+  everything during the loading screen (a package read at the first drawing: 8 s of black on a floppy); during a
+  long loading without a planned screen, a still picture on the TOS screen (outside the heap) rather than black.
 
-## 7. Optimisation (apres la version conforme)
+## 7. Optimisation (after the faithful version)
 
-- **Profil par routine en jeu** (`-DMESURE=n`, macros d'appel chronometrees, Timer A ou horloge
-  200 Hz), par niveau, avec un joystick simule ; `-DMESURE_1T` : un tick par image (le travail
-  d'une image a 50 img/s).
-- **Chaque etape garde le rendu identique** : `scripts/freeze.sh` avant/apres, `compare_png.py`
-  (en RVB : les index peuvent changer). Captures **ciblees** sur ce que le changement touche ;
-  la serie complete seulement pour un changement qui touche tout le rendu.
-- Tenir le tableau des etapes (ms par image, par scenario) et des essais abandonnes, avec le
-  pourquoi (Beast : `modules/tests-materiel/optimisation.md`, exemple de journal).
-- Gains de Beast, dans l'ordre : ecrire l'ecran une seule fois (OU dans les registres), ne pas
-  relire l'ecran, sauter les groupes vides ou opaques, ne recopier que les groupes salis, deux
-  plans par instruction (mots longs), boucles dans le cache d'instructions, tuiles vides en
-  pointeur nul. Essais perdants : tests de couverture fins (coutent plus qu'ils ne sautent),
-  passe unique trop longue pour le cache.
-- **Modes au choix du joueur** quand l'original ne tient pas 50 img/s : "Quality" (identique a
-  l'original, cadence de l'original fixe) et "Performance" (ecarts assumes : bandeau noir, moins
-  d'objets decoratifs) ; "Unlocked" (Quality a la frequence reelle) si memoire rapide.
-- Cadence : 25 img/s reguliers valent mieux que 25-50 irreguliers (constat du proprietaire).
-- **Images retournees fabriquees au dessin** (memoire comptee) : table de 256 octets d'octets retournes, octets lus
-  a l'envers et ecrits a l'endroit (~30 cycles par octet sur 68000), seulement les variantes de couleurs dessinees,
-  bord de l'image par un OU des colonnes du masque ; garder la derniere faite. Beast STE 1 Mo, marche a gauche en
-  foret : 2,96 -> 2,10 VBL par image (a droite : 2,05) ; un saut (image fixe) masquait le cout.
+- **Profile per routine in game** (`-DMESURE=n` in Beast, timed call macros, Timer A or the 200 Hz
+  clock), per level, with a simulated joystick; `-DMESURE_1T`: one tick per frame (the work
+  of a frame at 50 fps).
+- **Each step keeps the rendering identical**: `scripts/freeze.sh` before/after, `compare_png.py`
+  (in RGB: the indexes may change). **Targeted** captures on what the change touches;
+  the full series only for a change that touches the whole rendering.
+- Keep the table of the steps (ms per frame, per scenario) and of the abandoned attempts, with the
+  why (Beast: `modules/hardware-tests/optimisation.md`, an example of a log).
+- Beast's gains, in order: write the screen only once (OR in the registers), do not
+  read the screen back, skip empty or opaque groups, copy only the dirtied groups, two
+  planes per instruction (long words), loops in the instruction cache, empty tiles as a
+  null pointer. Losing attempts: fine coverage tests (they cost more than they skip),
+  a single pass too long for the cache.
+- **Modes chosen by the player** when the original does not hold 50 fps: "Quality" (identical to
+  the original, the original's fixed rate) and "Performance" (assumed differences: black band, fewer
+  decorative objects); "Unlocked" (Quality at the real rate) with fast RAM.
+- Rate: a steady 25 fps is better than an irregular 25-50 (the owner's finding).
+- **Mirrored pictures made while drawing** (memory counted): a 256-byte table of reversed bytes, bytes read
+  backwards and written forwards (~30 cycles per byte on a 68000), only the colour variants drawn,
+  edge of the picture by an OR of the mask's columns; keep the last one made. Beast STE 1 MB, walking left in
+  the forest: 2.96 -> 2.10 VBLs per frame (right: 2.05); a jump (still picture) hid the cost.
 
-## 8. Machines : VGA, TT030, CT60
+## 8. Machines: VGA, TT030, CT60
 
-Le socle (`falcon.i`) les gere deja ; points a respecter dans le code du jeu :
-- **VGA** : modes ecrits pour RGB, convertis par `screen_mode` ; ecrans alloues avec `vga_margin`
-  (`alloc_margin`) ; logique sur `clock50` (60 Hz -> 50 ticks/s) ; jamais compter les VBL. Le changement
-  de mode efface tout l'ecran montre (marges comprises) a la couleur du fond du bureau (EmuTOS : blanc,
-  visible en vraies couleurs) : `clear_margins` les remet en noir apres (Velocity, 2026-10-29).
-- **RGB a 50 Hz** : le TOS 4.04 d'origine d'un vrai Falcon dont le bureau est en NTSC garde son bit PAL
-  dans `VsetScreen(.., 3, mode)` (60 Hz : jeu et musique 20 % trop rapides ; Beast, 2026-10-23) :
-  `VsetMode(mode)` apres chaque `VsetScreen` qui change de mode (`set_pal_mode`), et `measure_vbl` au
-  lancement en filet (`vbl_60` si la VBL reste a 60 Hz). Hatari ne le reproduit pas.
-- **TT** : meme executable ; dessiner dans des tampons `alloc_margin_tt` (memoire rapide),
-  `show_screen` recopie la fenetre en TT basse ; palette via `palette_addr` ; ecrans larges
-  (640 px) : un pixel sur deux ; pas de DSP (son par le 68030), pas de joypad.
-- **CT60 (68060)** : pas de `mulu.l`/`divu.l` 64 bits, `movep`, `cas2`, `chk2` ;
-  `flush_caches` apres modification de code (y compris le cache des branchements) ; `cpusha dc`
-  avant de montrer un ecran ; attentes materielles par lectures de bus, jamais par `nop` ;
-  boucle d'affichage toujours calee sur une VBL. Hatari en 68060 : verifie l'execution, pas la
-  vitesse. Memoire rapide : donnees en Mxalloc mode 3 ; jamais d'ecran en memoire rapide pour le
-  Videl (`fast_to_st`). Option tampons de dessin en memoire rapide : a mesurer sur vraie carte.
+The base (`falcon.i`) already handles them; points to respect in the game's code:
+- **VGA**: modes written for RGB, converted by `screen_mode`; screens allocated with `vga_margin`
+  (`alloc_margin`); logic on `clock50` (60 Hz -> 50 ticks/s); never count VBLs. The mode
+  change clears the whole shown screen (margins included) with the desktop's background colour
+  (EmuTOS: white, visible in true colour): `clear_margins` makes them black again (Velocity, 2026-10-29).
+- **RGB at 50 Hz**: the original TOS 4.04 of a real Falcon whose desktop is in NTSC keeps its PAL bit
+  in `VsetScreen(.., 3, mode)` (60 Hz: game and music 20 % too fast; Beast, 2026-10-23):
+  `VsetMode(mode)` after each `VsetScreen` that changes the mode (`set_pal_mode`), and `measure_vbl` at
+  startup as a safety net (`vbl_60` if the VBL stays at 60 Hz). Hatari does not reproduce it.
+- **TT**: the same executable; draw into `alloc_margin_tt` buffers (fast RAM),
+  `show_screen` copies the window into TT low; palette through `palette_addr`; wide screens
+  (640 px): one pixel in two; no DSP (sound by the 68030), no joypad.
+- **CT60 (68060)**: no 64-bit `mulu.l`/`divu.l`, `movep`, `cas2`, `chk2`;
+  `flush_caches` after modifying code (branch cache included); `cpusha dc`
+  before showing a screen; hardware waits by bus reads, never by `nop`;
+  display loop always locked on a VBL. Hatari in 68060 mode: checks the execution, not the
+  speed. Fast RAM: data in Mxalloc mode 3; never a screen in fast RAM for the
+  Videl (`fast_to_st`). Option of drawing buffers in fast RAM: to measure on a real card.
+  The real DSP runs at about half the speed of Hatari's (Velocity, 2026-10-30): a CT60 may do
+  the DSP's work faster itself.
 
-## 9. Tests sur vrai materiel
+## 9. Tests on real hardware
 
-- `docs/hardware-tests.md` (modele generique deja rempli pour le socle) : un tableau par domaine
-  (lancement, video RGB/VGA, performances, son, commandes, CT60, TT, outils M et R), colonnes
-  Test / Comment / Attendu / Resultat. **Chaque fonction qui depend du materiel y ajoute ses
-  tests** au moment ou elle est ecrite.
-- `scripts/kit-test.sh` : le kit a copier sur la machine (jeu, variantes de mesure, outils,
-  .DAT, README.TXT, TESTS.TXT en CR/LF, VERSION.TXT avec md5 et version git).
-- `BANCMEM.PRG` (debits memoire, copies vers l'ecran, chunky->plans) et `RASTEST.PRG` (rasters
-  du Videl) mesurent ce qu'Hatari ne sait pas : leurs resultats decident des options suivantes.
+- `docs/hardware-tests.md` (generic template already filled for the base): one table per domain
+  (startup, RGB/VGA video, performance, sound, controls, CT60, TT, tools M and R), columns
+  Test / How / Expected / Result. **Each feature that depends on the hardware adds its
+  tests there** when it is written.
+- `scripts/kit-test.sh`: the kit to copy to the machine (game, measure variants, tools,
+  .DAT, README.TXT, TESTS.TXT in CR/LF, VERSION.TXT with md5 and git version).
+- `BANCMEM.PRG` (memory throughput, copies to the screen, chunky->planes) and `RASTEST.PRG` (Videl
+  rasters) measure what Hatari cannot: their results decide the next options.
 
-## 10. Diffusion (meme privee)
+## 10. Release (even private)
 
-- `readme.txt` en anglais, ASCII (lisible sur le TOS) : description, configuration requise,
-  installation, commandes, modes, fonctionnalites du portage, **credits** (editeur, developpeur,
-  auteurs, musique, illustration de couverture ; code d'autrui execute ou transcrit ; outils).
-- Versions taguees (`v0.1`...), kit de test regenere, `VERSION.TXT`.
-- Jamais de donnees de l'original dans le depot (gitignore : `orig/`, `assets/extracted/`...).
+- `readme.txt` in English, ASCII (readable on the TOS): description, requirements,
+  installation, controls, modes, features of the port, **credits** (publisher, developer,
+  authors, music, cover art; other people's code run or transcribed; tools).
+- Tagged versions (`v0.1`...), test kit regenerated, `VERSION.TXT`.
+- Never any data of the original in the repository (gitignore: `orig/`, `assets/extracted/`...).
 
-## 11. Travailler avec Claude Code
+## 11. Working with Claude Code
 
-- `CLAUDE.md` du projet = la memoire de travail : commandes, variantes, decisions, conventions,
-  pieges. Le tenir a jour a chaque variante ou decision (Beast : ~200 lignes, utilisees a chaque
+- The project's `CLAUDE.md` = the working memory: commands, variants, decisions, conventions,
+  traps. Keep it up to date with each variant or decision (Beast: ~200 lines, used at each
   session).
-- Expliquer les choix en francais ; presenter une deduction non observee comme "a confirmer".
-- Proposer le test au proprietaire avant chaque commit, et attendre son retour.
-- Verifications ciblees : choisir les captures qui couvrent le changement plutot que d'enchainer
-  des series completes ("on n'avance pas").
-- Memoire de Claude (dossier memory du projet) : seulement ce qui n'est ni dans le code ni dans
-  `CLAUDE.md` (preferences, retours, point de reprise).
-- Skill `atari-port` (`~/.claude/skills/atari-port`) : rappelle cette methode dans tout projet de
-  portage.
+- Explain the choices to the owner in their language (French so far); present a deduction not
+  observed as "to be confirmed".
+- Offer the test to the owner before each commit, and wait for their feedback.
+- Targeted checks: choose the captures that cover the change rather than chaining
+  full series ("we are not moving forward").
+- Claude's memory (the project's memory folder): only what is neither in the code nor in
+  `CLAUDE.md` (preferences, feedback, resume point).
+- Skill `atari-port` (`~/.claude/skills/atari-port`): recalls this method in any porting
+  project.
 
-## 12. Pieges connus
+## 12. Known traps
 
 **vasm**
-- `elseif` toujours pris comme vrai : imbriquer `if` / `else` / `endif`.
-- Expression de plusieurs symboles definis plus loin : peut etre mal calculee ; definir la
-  constante apres ses composants, verifier dans un listing (`-L fichier`).
-- Labels qui sont des directives (`image`...) : a eviter.
-- Instructions 68040/68060 en `-m68030` : `dc.w` (ex. `cpusha dc` = `$f478`, `bc` = `$f4f8`).
+- `elseif` always taken as true: nest `if` / `else` / `endif`.
+- An expression of several symbols defined further down: may be computed wrongly; define the
+  constant after its components, check in a listing (`-L file`).
+- Labels that are directives (`image`, `text`...): avoid them.
+- 68040/68060 instructions in `-m68030`: `dc.w` (e.g. `cpusha dc` = `$f478`, `bc` = `$f4f8`).
 
 **Hatari (Falcon)**
-- Videl rendu d'un bloc par trame : pas de rasters, `$ff820e` ignore, `VWRAP` = largeur affichee,
-  defilement fin (`$ff8264`) : compenser VWRAP d'un groupe (a confirmer sur vrai Videl).
-- Pas de vol de bus par la video : mesures optimistes (surtout true color et VGA).
-- 68060 : vitesse non representative. Joypad du port A : non simulable sans `--joy2`.
-- La voie TOS du clavier (`Kbdvbase`/`joyvec`) n'a rien recu sous EmuTOS : lire l'IKBD soi-meme.
-- EmuTOS demarre en >200 VBL (68060 : ~1000) : captures a 400 VBL minimum.
-- `keydown` par la FIFO : pour les chiffres, le code envoye donne le scancode suivant.
+- Videl rendered in one block per frame: no rasters, `$ff820e` ignored, `VWRAP` = displayed width,
+  fine scrolling (`$ff8264`): compensate VWRAP by one group (to be confirmed on a real Videl).
+- No bus stealing by the video: optimistic measures (true colour and VGA above all).
+- 68060: speed not representative. DSP: about twice as fast as the real one. Port A joypad: cannot be
+  simulated without `--joy2`.
+- The TOS path of the keyboard (`Kbdvbase`/`joyvec`) received nothing under EmuTOS: read the IKBD yourself.
+- EmuTOS boots in >200 VBLs (68060: ~1000): captures at 400 VBLs at least.
+- `keydown` through the FIFO: for the digits, the code sent gives the next scancode.
 
-**Materiel / TOS**
-- Adresse video : `$ff8201`, `$ff8203`, puis `$ff820d` (sinon l'octet bas retombe a 0).
-- MFP sous TOS : fin d'interruption logicielle (`bclr` dans ISRA/ISRB).
-- Mxalloc n'efface pas : mettre les ecrans au noir ; ecrans en ST-RAM alignes sur 256.
-- Debordements de dessin avant la ligne 0 ou sur les bords : prevoir des marges allouees.
+**Hardware / TOS**
+- Video address: `$ff8201`, `$ff8203`, then `$ff820d` (otherwise the low byte falls back to 0).
+- MFP under TOS: software end of interrupt (`bclr` in ISRA/ISRB).
+- Mxalloc does not clear: make the screens black; screens in ST-RAM aligned on 256.
+- A mode change (VsetScreen) clears the shown screen with the desktop colour: margins to make
+  black again (section 8).
+- Drawing overflowing before line 0 or on the edges: plan allocated margins.
 
-**Hatari / TOS (session du 2026-10-17)**
-- TOS 1.62 + `--auto` + chemin de plus de 13 caracteres (`A:\BEAST1M.PRG`) : le TOS deborde un tampon (copie du
-  chemin en `$86b2`, sur une structure de l'AES) : "double bus/address error" au retour au bureau. Pas un defaut du
-  jeu : nom court (`A:\BEAST.PRG`) ; non reproduit avec un programme vide, ni sous TOS 4.04 / 3.06 / EmuTOS.
-- `--auto` lance le programme en moyenne resolution (STE) : il y revient en sortant, c'est normal (rendre la
-  resolution trouvee ; en forcer une autre casse le bureau) ; `--tos-res` n'y change rien.
-- Debogueur : `b ($adr).l ! ($adr).l :trace :file x.ini` (arret a chaque changement de valeur : qui ecrase cette
-  memoire ?) ; `--debug-except bus,address,illegal,zerodiv,chk,trapv,privilege` ; le PC d'une erreur de bus peut
-  etre l'adresse prechargee (desassembler autour) ; sans table de symboles (`-nosym`) les noms ne se resolvent pas :
-  passer par des options de test ; `$462` (VBL du TOS) a ~250 de retard sur le compteur de Hatari.
-- Disquettes : `--fastfdc off` (vitesse du vrai lecteur : ~6 Ko/s) ; changer de disquette a une VBL donnee :
-  `setopt --disk-a image.st` dans le fichier d'un point d'arret `b VBL = n`.
-- `keytest.sh` : avec `--fast-forward`, l'appui part apres 3,5 s reelles (des milliers de VBL) ; si Hatari a deja
-  fini, la FIFO n'est plus lue (ecriture bornee dans le script) : prendre des VBL lointaines.
-- Deux builds differents ne donnent pas les memes images en jeu libre (timings) : comparer des captures figees
-  (`-DFIGE`), et une reference construite proprement (`git archive` / worktree), jamais les fichiers de `emu/hd`
-  (perimes : `make` ne refait pas tout).
-- GNU make 3.81 de macOS : vu deux fois tourner a vide (100 % CPU) apres des suppressions de fichiers : le tuer,
-  relancer.
+**Hatari / TOS (session of 2026-10-17)**
+- TOS 1.62 + `--auto` + a path longer than 13 characters (`A:\BEAST1M.PRG`): the TOS overflows a buffer (copy of
+  the path at `$86b2`, over an AES structure): "double bus/address error" back at the desktop. Not a fault of the
+  game: a short name (`A:\BEAST.PRG`); not reproduced with an empty program, nor under TOS 4.04 / 3.06 / EmuTOS.
+- `--auto` starts the program in medium resolution (STE): it goes back to it when quitting, that is normal (give
+  back the resolution found; forcing another one breaks the desktop); `--tos-res` changes nothing.
+- Debugger: `b ($addr).l ! ($addr).l :trace :file x.ini` (stop at each change of the value: who overwrites this
+  memory?); `--debug-except bus,address,illegal,zerodiv,chk,trapv,privilege`; the PC of a bus error may
+  be the prefetched address (disassemble around it); without a symbol table (`-nosym`) the names do not resolve:
+  go through test options; `$462` (the TOS's VBL) is ~250 behind Hatari's counter.
+- Floppies: `--fastfdc off` (speed of the real drive: ~6 KB/s); change the floppy at a given VBL:
+  `setopt --disk-a image.st` in the file of a breakpoint `b VBL = n`.
+- `keytest.sh`: with `--fast-forward`, the press starts after 3.5 real seconds (thousands of VBLs); if Hatari has
+  already finished, the FIFO is no longer read (bounded write in the script): take distant VBLs.
+- Two different builds do not give the same frames in free play (timings): compare frozen captures
+  (`-DFREEZE`), and a reference built cleanly (`git archive` / worktree), never the files of `emu/hd`
+  (stale: `make` does not redo everything).
+- GNU make 3.81 of macOS: seen twice spinning idle (100 % CPU) after files were deleted: kill it,
+  run it again.
 
-**zsh (le shell des sessions)**
-- Pas de decoupage des variables (`set -- $v`, `for x in $L`) : `bash -c` ou `${=L}` ; un motif sans
-  correspondance arrete la commande (`*.OVL`) : `bash -c 'shopt -s nullglob; ...'`.
+**zsh (the shell of the sessions)**
+- No splitting of variables (`set -- $v`, `for x in $L`): `bash -c` or `${=L}`; a pattern without
+  a match stops the command (`*.OVL`): `bash -c 'shopt -s nullglob; ...'`.
 
 **Python -> Falcon**
-- numpy : toujours `.astype(">u2")` en sortie (scalaires et `np.concatenate` repassent en
-  petit-boutiste).
+- numpy: always `.astype(">u2")` on output (scalars and `np.concatenate` go back to
+  little-endian).
 
-## 13. Faire evoluer le framework
+## 13. Evolving the framework
 
-- A la fin de chaque grand chantier d'un portage : se demander ce qui est reutilisable, et le
-  remonter dans le kit (code generalise et teste dans un projet cree par `new-port.sh`, ou
-  simplement une ligne dans ce document). Noter la version du kit utilisee (`.kit-version`).
-- `modules/` : code eprouve mais encore lie a Beast, a adapter (son Paula/DSP, paquets et
-  versions decalees, analyse Amiga). Quand un deuxieme portage s'en sert, le generaliser et le
-  passer dans `template/`.
-- Specifique a Beast pour l'instant (a ne pas prendre pour une regle) : la fenetre 288x200,
-  le moteur "dual playfield" en 8 bits, les 16 versions decalees, la musique de David Whittaker.
-- Historique des changements du kit : `CHANGELOG.md`.
+- At the end of each big piece of work of a port: ask what is reusable, and bring it
+  up into the kit (code generalised and tested in a project created by `new-port.sh`, or
+  simply a line in this document). Note the version of the kit used (`.kit-version`).
+- `modules/`: proven code but still tied to Beast, to adapt (Paula/DSP sound, packages and
+  shifted versions, Amiga analysis). When a second port uses it, generalise it and
+  move it into `template/`.
+- Specific to Beast for now (not to be taken as a rule): the 288x200 window,
+  the 8-bit "dual playfield" engine, the 16 shifted versions, David Whittaker's music.
+- History of the kit's changes: `CHANGELOG.md`.
 
-## 14. Cible STE (AGT, C++)
+## 14. STE target (AGT, C++)
 
-Projets freres de Beast : `~/Projets/beast-ste` (STE 4 Mo, disque dur) et `~/Projets/beast-ste-1m` (STE 1 Mo,
-disquettes) ; leurs `CLAUDE.md` ont le detail. Pourquoi le STE : Hatari l'emule au cycle pres (rasters, defilement
-materiel, Blitter, son DMA) : les astuces se verifient par capture, ce que le Videl sous Hatari ne permet pas.
-- **Moteur** : AGT (Atari Game Tools, dml), garde tel quel dans un depot partage (`~/Projets/agtools`) ; le jeu en
-  C++ (gcc 4.6.4 m68k-atari-mint) et RMAC. Liste d'affichage par le Timer B (palette et adresse video ligne par
-  ligne : parallaxe par bandes en defilement materiel), objets par le Blitter, 25 img/s ; Mega STE passe a 16 MHz
-  avec le cache (+ delai des entrees de liste).
-- **Pieges RMAC** : etiquettes locales `.l` `.w` `.s` `.b` prises pour des suffixes de taille (`.ligne`, `.o`) ;
-  expressions evaluees de gauche a droite sans priorite (`a+3*b` = `(a+3)*b`).
-- **Pieges AGT** : `g_vbl` decroit ; palette a ecrire apres `shift.init()` ; `-Ofast` d'AGT triple la taille du code
-  (`-O2`) ; ne lier que ce qui sert (pflib, spritelib : -67 Ko) ; scripts de donnees : exporter `AGTROOT`.
-- GNU make 3.81 de macOS : `TOOLCHAIN_PREFIX` en chemin absolu ; noms de fichiers 8.3 (au-dela, Hatari lance un
-  autre programme).
-- **Memoire d'un STE de 1 Mo**, programme charge : TOS 1.62 ~765 Ko libres, EmuTOS ~751, TOS 2.06 ~740 ; Beast tient
-  avec 11 Ko de marge sous 2.06 (version 1 Mo : sans premier plan sauf deux decors, son a mi-frequence, souterrains
-  en module charge a la demande, images retournees au dessin ; `beast-ste-1m/docs/version-1mo.md`).
+Sister projects of Beast: `~/Projets/beast-ste` (STE 4 MB, hard disk) and `~/Projets/beast-ste-1m` (STE 1 MB,
+floppies); their `CLAUDE.md` have the detail. Why the STE: Hatari emulates it cycle-exact (rasters, hardware
+scrolling, Blitter, DMA sound): the tricks are checked by capture, which the Videl under Hatari does not allow.
+- **Engine**: AGT (Atari Game Tools, dml), kept as it is in a shared repository (`~/Projets/agtools`); the game in
+  C++ (gcc 4.6.4 m68k-atari-mint) and RMAC. Display list by Timer B (palette and video address line by
+  line: parallax by bands in hardware scrolling), objects by the Blitter, 25 fps; the Mega STE goes to 16 MHz
+  with the cache (+ delay of the list entries).
+- **RMAC traps**: local labels `.l` `.w` `.s` `.b` taken as size suffixes (`.ligne`, `.o`);
+  expressions evaluated left to right without precedence (`a+3*b` = `(a+3)*b`).
+- **AGT traps**: `g_vbl` decreases; palette to write after `shift.init()`; AGT's `-Ofast` triples the size of the
+  code (`-O2`); link only what is used (pflib, spritelib: -67 KB); data scripts: export `AGTROOT`.
+- GNU make 3.81 of macOS: `TOOLCHAIN_PREFIX` as an absolute path; 8.3 file names (beyond, Hatari runs
+  another program).
+- **Memory of a 1 MB STE**, program loaded: TOS 1.62 ~765 KB free, EmuTOS ~751, TOS 2.06 ~740; Beast fits
+  with 11 KB to spare under 2.06 (1 MB version: no foreground except two sceneries, sound at half rate, underground
+  as a module loaded on demand, mirrored pictures made while drawing; `beast-ste-1m/docs/version-1mo.md`).
 
-## 15. Version disquettes
+## 15. Floppy version
 
-Beast STE 1 Mo sur 3 disquettes (`beast-ste-1m/docs/disquettes.md`, `modules/disquettes/`).
-- Images `.ST` de 800 Ko (80 pistes, 2 faces, 10 secteurs, FAT12, 793 clusters de 1 Ko : tous les TOS du STE) par
-  `disquettes.py` ; secteur de demarrage non executable avec un numero de serie (octets 8-10) par disquette.
-- Programme compresse qui se decompacte lui-meme (`compacte_prg.py` : 163 -> 67 Ko, memoire libre inchangee).
-- Repartition : un ecran de chargement est lu sur la disquette encore dans le lecteur (ecrans d'entree avec le niveau
-  d'avant, de sortie avec le niveau) ; fichiers communs en double si besoin.
-- Changement de disquette sans touche : fichier absent -> message ("Please insert disk n") dans la bande de texte de
-  l'ecran de chargement (meme fini) ou sur un ecran noir ; lecture du secteur de demarrage (`Floprd`) toutes les
-  25 VBL jusqu'au bon numero ; puis **changement de support force** pour le GEMDOS (`disque.s` : `hdv_mediach` repond
-  2, `hdv_rw` E_CHNG, `hdv_bpb` remet les vecteurs ; un `Dfree`) : le VBL du TOS, qui voit les changements, ne
-  tourne pas sous le moteur du jeu.
-- Lecteur reel sous Hatari (`--fastfdc off`) : ~6 Ko/s (la plaine de Beast : ~50 s) ; nom du programme court
-  (piege TOS 1.62, section 12).
+Beast STE 1 MB on 3 floppies (`beast-ste-1m/docs/disquettes.md`, `modules/floppies/`).
+- 800 KB `.ST` images (80 tracks, 2 sides, 10 sectors, FAT12, 793 clusters of 1 KB: every STE TOS) by
+  `disquettes.py`; non-executable boot sector with a serial number (bytes 8-10) per floppy.
+- Compressed program that unpacks itself (`compacte_prg.py`: 163 -> 67 KB, free memory unchanged).
+- Distribution: a loading screen is read from the floppy still in the drive (entry screens with the level
+  before, exit screens with the level); common files duplicated if needed.
+- Floppy change without a key: file missing -> message ("Please insert disk n") in the text band of
+  the loading screen (even finished) or on a black screen; the boot sector read (`Floprd`) every
+  25 VBLs until the right number; then a **forced media change** for the GEMDOS (`disque.s`: `hdv_mediach` answers
+  2, `hdv_rw` E_CHNG, `hdv_bpb` puts the vectors back; a `Dfree`): the TOS's VBL, which sees the changes, does not
+  run under the game's engine.
+- Real drive under Hatari (`--fastfdc off`): ~6 KB/s (Beast's plain: ~50 s); a short program name
+  (TOS 1.62 trap, section 12).
 
-## 16. Plusieurs versions, depots freres
+## 16. Several versions, sister repositories
 
-- **Une version par depot** quand elles divergent vraiment (Beast : STE 4 Mo / STE 1 Mo) : cloner, puis retirer de
-  chaque depot ce qui sert a l'autre :
-  - classer les variantes de test par leurs chaines d'`#include` (une variante qui inclut une variante) ;
-  - `unifdef -DX` / `-UX` sur les sources ; il laisse les expressions composees (`defined(X) && ...`) : les
-    simplifier a la main ; chercher les macros devenues orphelines (definies seulement sous la branche retiree) ;
-  - verifier des programmes identiques octet pour octet (md5) contre une compilation propre ; une variante d'une
-    version qui essayait une option de l'autre change : la retirer.
-- **Porter d'un depot a l'autre** : passer en revue les commits depuis la derniere version commune, classer
-  (concerne / ne concerne pas), faire choisir le proprietaire et noter son choix (Beast : le releve des commandes
-  porte sur le Falcon, le projectile du STE garde comme l'original).
-- Meme numero de version partout (V0.5) ; verifier que la police de l'ecran de titre a les chiffres du numero (le
-  Falcon n'avait pas le 5).
+- **One version per repository** when they really diverge (Beast: STE 4 MB / STE 1 MB): clone, then remove from
+  each repository what serves the other:
+  - sort the test variants by their `#include` chains (a variant that includes a variant);
+  - `unifdef -DX` / `-UX` on the sources; it leaves the compound expressions (`defined(X) && ...`): simplify
+    them by hand; look for the macros that became orphans (defined only under the removed branch);
+  - check programs identical byte for byte (md5) against a clean build; a variant of one
+    version that tried an option of the other changes: remove it.
+- **Carrying from one repository to the other**: review the commits since the last common version, sort them
+  (relevant / not relevant), have the owner choose and write their choice down (Beast: the reading of the controls
+  carried to the Falcon, the STE's projectile kept like the original).
+- The same version number everywhere (V0.5); check that the title screen's font has the digits of the number (the
+  Falcon's did not have the 5).

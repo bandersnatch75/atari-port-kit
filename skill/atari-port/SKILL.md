@@ -1,44 +1,45 @@
 ---
 name: atari-port
-description: Methode et squelette pour porter un jeu (Amiga, ST, arcade...) vers l'Atari Falcon030, le TT030 ou un Falcon accelere (CT60), en assembleur 68030 verifie sous Hatari, et reperes pour une version STE (AGT, C++) ou sur disquettes. A utiliser pour demarrer un nouveau projet de portage Atari, ou pour travailler dans un projet cree par l'atari-port-kit (fichier .kit-version a la racine, ou CLAUDE.md qui cite l'atari-port-kit) : organisation, boucle de jeu, verification par captures, mesures, tests sur vrai materiel, diffusion.
+description: Method and skeleton to port a game (Amiga, ST, arcade...) to the Atari Falcon030, the TT030 or an accelerated Falcon (CT60), in 68030 assembler checked under Hatari, and pointers for an STE version (AGT, C++) or a floppy version. Use it to start a new Atari porting project, or to work in a project created by the atari-port-kit (a .kit-version file at the root, or a CLAUDE.md that mentions the atari-port-kit): organisation, game loop, checks by captures, measures, tests on real hardware, release.
 ---
 
-# Portage vers Falcon / TT / CT60 (atari-port-kit)
+# Porting to the Falcon / TT / CT60 (atari-port-kit)
 
-Le kit est dans `~/Projets/atari-port-kit` (depot git). **Lire `FRAMEWORK.md`** avant de
-proposer une organisation, un moteur ou une optimisation : il contient les principes, les
-phases, les reperes mesures et les pieges deja rencontres (Shadow of the Beast).
+The kit is in `~/Projets/atari-port-kit` (git repository). **Read `FRAMEWORK.md`** before
+proposing an organisation, an engine or an optimisation: it holds the principles, the
+phases, the measured figures and the traps already met (Shadow of the Beast, Velocity).
 
-## Nouveau portage
-1. Demander (si absent de la demande) : titre, machine d'origine, dossier, nom du programme
-   (8 lettres), et ou est l'original.
-2. Creer le projet :
-   `TOOLS=~/Projets/beast-falcon ~/Projets/atari-port-kit/new-port.sh <dossier> "<Titre>" <GAME>`
-   (sans `TOOLS` si ce dossier n'existe pas : les outils sont telecharges et compiles).
-3. Verifier le squelette : `make && scripts/shot.sh DEMO.PRG 400`, lire le PNG (degrade + carre).
-4. Remplir avec le proprietaire les `{{...}}` de `CLAUDE.md` et `readme.txt` (credits : editeur,
-   developpeur, auteurs, musique, couverture).
-5. Suivre les phases de `FRAMEWORK.md` : analyse de l'original -> prototype mesure du pire ecran
-   et choix du moteur (note dans `docs/decisions.md`) -> implementation tableau par tableau.
+## New port
+1. Ask (if missing from the request): title, original machine, folder, program name
+   (8 letters), and where the original is.
+2. Create the project:
+   `TOOLS=~/Projets/beast-falcon ~/Projets/atari-port-kit/new-port.sh <folder> "<Title>" <GAME>`
+   (without `TOOLS` if that folder does not exist: the tools are downloaded and built).
+3. Check the skeleton: `make && scripts/shot.sh DEMO.PRG 400`, read the PNG (gradient + square).
+4. Fill in with the owner the `{{...}}` of `CLAUDE.md` and `readme.txt` (credits: publisher,
+   developer, authors, music, cover art).
+5. Follow the phases of `FRAMEWORK.md`: analysis of the original -> measured prototype of the worst screen
+   and choice of the engine (written in `docs/decisions.md`) -> implementation level by level.
 
-## Dans un projet existant du kit
-- Respecter les decisions d'architecture du `CLAUDE.md` du projet (logique a 50 Hz par
-  `clock50`, rendu separe, version conforme d'abord, rendu de reference identique au pixel).
-- Commandes du jeu par `controls_read` (ikbd.i : releve a chaque VBL, les appuis brefs ne se perdent pas).
-- Verifier tout changement visuel par capture (`scripts/shot.sh`, `series.sh`, `freeze.sh` +
-  `tools-py/compare_png.py`), avec des captures ciblees ; profiler avant d'optimiser.
-- Toute fonction qui depend du materiel : ajouter ses tests dans `docs/hardware-tests.md`.
-- Proposer au proprietaire de tester avant chaque commit ; une deduction non observee est
-  "a confirmer".
-- Tenir `CLAUDE.md` (variantes `-D`, commandes) et `docs/` a jour au fil du travail.
+## In an existing project of the kit
+- Respect the architecture decisions of the project's `CLAUDE.md` (logic at 50 Hz through
+  `clock50`, separate rendering, faithful version first, reference rendering identical to the pixel).
+- Game controls through `controls_read` (ikbd.i: read at each VBL, short presses are not lost).
+- Check every visual change by capture (`scripts/shot.sh`, `series.sh`, `freeze.sh` +
+  `tools-py/compare_png.py`), with targeted captures; profile before optimising.
+- Every feature that depends on the hardware: add its tests to `docs/hardware-tests.md`.
+- Offer the owner to test before each commit; a deduction not observed is
+  "to be confirmed".
+- Keep `CLAUDE.md` (`-D` variants, commands) and `docs/` up to date as the work goes.
+- Code, comments, docs and commits in English; explanations to the owner in French.
 
-## Versions STE et disquettes
-Cible STE (AGT, C++), version 1 Mo, plusieurs disquettes, depots freres : `FRAMEWORK.md` sections 14 a 16,
-`modules/disquettes/` ; projets de reference `~/Projets/beast-ste` (4 Mo) et `~/Projets/beast-ste-1m` (1 Mo).
+## STE and floppy versions
+STE target (AGT, C++), 1 MB version, several floppies, sister repositories: `FRAMEWORK.md` sections 14 to 16,
+`modules/floppies/`; reference projects `~/Projets/beast-ste` (4 MB) and `~/Projets/beast-ste-1m` (1 MB).
 
-## Faire evoluer le kit
-Quand un chantier produit quelque chose de reutilisable (code du socle, script, outil, piege,
-repere chiffre) : le proposer pour le kit. Code : generaliser dans `template/`, tester dans un
-projet cree par `new-port.sh` (Falcon RGB, `MONITOR=vga`, `MACHINE=tt`), noter dans
-`CHANGELOG.md`. Connaissance : une ligne dans `FRAMEWORK.md`. Les `modules/` (code de Beast lie
-a son contexte) passent dans `template/` quand un deuxieme portage s'en sert.
+## Evolving the kit
+When a piece of work produces something reusable (base code, script, tool, trap,
+measured figure): propose it for the kit. Code: generalise it in `template/`, test it in a
+project created by `new-port.sh` (Falcon RGB, `MONITOR=vga`, `MACHINE=tt`), note it in
+`CHANGELOG.md`. Knowledge: a line in `FRAMEWORK.md`. The `modules/` (Beast code tied
+to its context) move into `template/` when a second port uses them.

@@ -1,14 +1,15 @@
 # atari-port-kit
 
-Framework de portage vers Falcon030 / TT030 / CT60 (voir `README.md`, `FRAMEWORK.md`). Le
-proprietaire apprend Claude Code : expliquer les choix, en francais.
+Framework to port games to the Falcon030 / TT030 / CT60 (see `README.md`, `FRAMEWORK.md`). The
+owner is learning Claude Code: explain the choices, in French. Everything in the kit (code,
+comments, docs, commit messages) is in English, plain ASCII.
 
-- `template/` est copie tel quel par `new-port.sh` dans chaque nouveau projet : tout changement
-  doit y etre **teste dans un projet cree** (scratchpad : `TOOLS=~/Projets/beast-falcon
-  ./new-port.sh <dossier> "Essai"`, puis `make`, `scripts/shot.sh`, `MONITOR=vga`, `MACHINE=tt`).
-- `modules/` : copies de Beast, non generalisees ; ne pas les modifier sans un portage qui s'en
-  sert (les generaliser alors, et les passer dans `template/`).
-- Garder `FRAMEWORK.md` court et chiffre ; noter chaque version dans `CHANGELOG.md` (tag git).
-- Conventions de code : celles du `CLAUDE.md` modele (commentaires en francais sans accents,
-  pieges vasm, `.astype(">u2")`).
-- Le skill est dans `skill/atari-port/` ; l'installer par `ln -s` dans `~/.claude/skills/`.
+- `template/` is copied as it is by `new-port.sh` into each new project: every change
+  there must be **tested in a created project** (scratchpad: `TOOLS=~/Projets/beast-falcon
+  ./new-port.sh <folder> "Test"`, then `make`, `scripts/shot.sh`, `MONITOR=vga`, `MACHINE=tt`).
+- `modules/`: copies from Beast, not generalised; do not change their code without a port that
+  uses them (generalise it then, and move it into `template/`). Their code keeps Beast's names.
+- Keep `FRAMEWORK.md` short and measured; note each version in `CHANGELOG.md` (git tag).
+- Code conventions: those of the template `CLAUDE.md` (comments in English, plain ASCII,
+  vasm traps, `.astype(">u2")`).
+- The skill is in `skill/atari-port/`; install it with `ln -s` into `~/.claude/skills/`.
