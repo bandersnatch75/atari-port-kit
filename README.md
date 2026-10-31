@@ -13,6 +13,7 @@ floppies).
 | `template/` | the skeleton of a project: tested 68030 base, Hatari scripts, tools, template docs |
 | `modules/` | code proven in Beast but still tied to it: to adapt (see their README) |
 | `skill/atari-port/` | Claude Code skill (installed in `~/.claude/skills/atari-port`) |
+| `branding/` | the logos of Bandersnatch Games, the fictional publisher of our original games (see its README) |
 | `migrate/` | renaming a project created before 0.3 (French names) to the English skeleton |
 | `CHANGELOG.md` | history of the kit |
 

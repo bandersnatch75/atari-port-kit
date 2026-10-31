@@ -16,6 +16,8 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- `branding/`: the logos of Bandersnatch Games, the fictional publisher of our original games (the
+  owner's, 2026-10-31): the wide one as the first screen of a game, the badge for small places;
 - `ikbd.i` `read_pad`: the buttons of row 0 read before the directions (button A never seen on a real
   Falcon otherwise; beast-falcon's fix of 2026-10-24, missing from the template until now);
 - the whole kit in English: `FRAMEWORK.md`, `README.md`, `CLAUDE.md` (rule: everything in English, plain
