@@ -252,6 +252,11 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
 - No bus stealing by the video: optimistic measures (true colour and VGA above all).
 - 68060: speed not representative. DSP: about twice as fast as the real one. Port A joypad: cannot be
   simulated without `--joy2`.
+- Port A joypad, real Falcon: read `$ff9200` (buttons) right after the row is selected and the delay,
+  before `$ff9202` (directions): read a few instructions later, button A of row 0 is never seen
+  (beast-falcon 2026-10-24, then again in Tempest and Wing Commander, which had the older `ikbd.i`).
+  A fix to a base file (`falcon.i`, `ikbd.i`, `lzb.i`) goes into `template/` and into the other
+  ports the same day: each port keeps its own copy.
 - The TOS path of the keyboard (`Kbdvbase`/`joyvec`) received nothing under EmuTOS: read the IKBD yourself.
 - EmuTOS boots in >200 VBLs (68060: ~1000): captures at 400 VBLs at least.
 - `keydown` through the FIFO: for the digits, the code sent gives the next scancode.

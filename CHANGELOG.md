@@ -16,6 +16,8 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- `ikbd.i` `read_pad`: the buttons of row 0 read before the directions (button A never seen on a real
+  Falcon otherwise; beast-falcon's fix of 2026-10-24, missing from the template until now);
 - the whole kit in English: `FRAMEWORK.md`, `README.md`, `CLAUDE.md` (rule: everything in English, plain
   ASCII; explanations to the owner in French), this file, the skill, `migrate/README.md`, the modules
   (documents and code comments; the code keeps Beast's names). Module folders and documents renamed:

@@ -222,11 +222,11 @@ read_pad:
 	move.w	#$fffe,JPAD_ROWS	; row 0: directions, A, Pause
 	tst.b	JPAD_DELAY		; (time for the rows to settle: two reads
 	tst.b	JPAD_DELAY		;  on the Falcon bus, same duration with a fast 68060)
-	move.w	JPAD_ROWS,d0
-	not.w	d0
+	move.w	JPAD_BUTTONS,d1		; buttons first, like rows 1-3 (beast-falcon 0bd6948, real
+	move.w	JPAD_ROWS,d0		;  Falcon 2026-10-24: read after the directions and 3
+	not.w	d0			;  instructions, A was never seen ; PADTEST sees it, read right after)
 	lsr.w	#8,d0
 	and.b	#$0f,d0
-	move.w	JPAD_BUTTONS,d1
 	btst	#1,d1
 	bne.s	.a
 	bset	#7,d0			; A = fire (JOY_FIRE)
