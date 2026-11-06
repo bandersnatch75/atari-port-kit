@@ -47,6 +47,7 @@ WIN_SKIP	equ	320-WIN_W		; bytes skipped at the end of a line
 start:
 	move.l	4(sp),a5		; basepage
 	lea	stack_top,sp
+	move.l	a5,basepage		; (for a later Mshrink: buffers at the end of the BSS given back)
 
 	; Mshrink: give the unused memory back to the system
 	move.l	$0c(a5),d0		; TEXT size
@@ -67,6 +68,10 @@ start:
 	trap	#1
 	addq.l	#6,sp
 	move.l	d0,old_ssp
+	ifd	PRE_VIDEO
+	bsr	pre_video		; (-DPRE_VIDEO: the game's routine, before any video change, TOS text: a
+	beq	sys_exit		;  screen of the machine, a first installation; Z = 1 to quit)
+	endc
 
 	; save the video state
 	move.w	#2,-(sp)		; Physbase
@@ -680,6 +685,7 @@ vga_monitor:	ds.w	1		; 1: VGA monitor (mon_type = 2)
 vbl_measured:	ds.l	1		; Timer C (200 Hz) during 25 VBLs at startup (measure_vbl; 0 in VGA)
 vbl_60:		ds.w	1		; 1: VBL at ~60 Hz (VGA, TT): clock50 on Timer C
 machine_tt:	ds.w	1		; 1: TT (cookie _MCH)
+basepage:	ds.l	1
 mx_mode:	ds.w	1		; Mxalloc mode of alloc_stram (0, except alloc_margin_tt)
 old_rez:	ds.w	1		; (restore: 3 = Falcon, else the TT resolution)
 palette_addr:	ds.l	1		; colour registers (Falcon: $ff9800; TT: pal_shadow)

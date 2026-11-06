@@ -137,6 +137,9 @@ converting the music (approximate).
 For another Amiga game: same principle, a new table of patches; for an ST game (YM):
 the player runs as it is (the Falcon has the YM2149). Music already as samples (MP3, PCM): the
 falcon-mpeg library (`~/Projets/falcon-mpeg`: MP3 on the DSP, PCM by DMA; Velocity).
+PC game with AdLib music: the game's driver ported to the 68030 and the OPL2 on the DSP (`modules/opl2-dsp`, Wing
+Commander: 24 585 Hz, 53 % of Hatari's DSP; real machine not measured yet). Let the player choose at the start: no
+sound, DSP, MT-32 (a default after 10 s, so scripts and players without a keyboard do not hang).
 
 ## 6. Data and memory
 
@@ -148,7 +151,11 @@ falcon-mpeg library (`~/Projets/falcon-mpeg`: MP3 on the DSP, PCM by DMA; Veloci
 - **Shifted versions recomputed at load time** rather than stored (`decalages.py`,
   `gen_morceau`): 9 MB -> 3.2 MB; the computation is checked at build time (numpy).
 - **4 MB version**: the same files in a compact format, shifting done while drawing, chosen at
-  startup from the free memory (EmuTOS 1.4 on 4 MB: 3.7 MB free). Identical rendering.
+  startup from the free memory (EmuTOS 1.4 on 4 MB: 3.7 MB free). Identical rendering. Data read through
+  handles: a cache of blocks read on demand, same program (`modules/block-cache`, Wing Commander: 7.9 MB of
+  images in a 1.4 MB cache; its bugs provoked by a tiny cache that spoils what it puts out).
+- **Buffers needed once** (a converter, a first installation): last in the BSS, given back by a second `Mshrink`
+  after the load (`basepage`); no reference changes.
 - Check a load byte by byte: `-DDUMP` writes each package read to C:.
 - **In-place decompression**: the room needed is `gap + stream` (read in the header), a bit more than the
   decompressed size (Beast STE: pictures of 32032 bytes unreadable with a limit of 32032: 32048 were needed).
@@ -220,6 +227,8 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   installation, controls, modes, features of the port, **credits** (publisher, developer,
   authors, music, cover art; other people's code run or transcribed; tools).
 - Tagged versions (`v0.1`...), test kit regenerated, `VERSION.TXT`.
+- Before a release, **a first start from a fresh copy**, in an empty folder (`HD=folder`): Wing Commander's disks always
+  had a file made on the Mac, whose converter did not exist: any new player would have stopped there. Compare the files to the bit.
 - Never any data of the original in the repository (gitignore: `orig/`, `assets/extracted/`...).
 
 ## 11. Working with Claude Code
@@ -259,6 +268,11 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   ports the same day: each port keeps its own copy.
 - The TOS path of the keyboard (`Kbdvbase`/`joyvec`) received nothing under EmuTOS: read the IKBD yourself.
 - EmuTOS boots in >200 VBLs (68060: ~1000): captures at 400 VBLs at least.
+- Short `keypress` through the FIFO: too short for programs that read the state of the keys: `scripts/keyhold.sh` (real
+  time, held 0.25 s). `keytest.sh` under fast forward can reach its VBLs before the key is sent ("missing captures").
+- A capture depends on the breakpoints: the same program, other VBLs asked: one frame can differ by a line of a sprite (the
+  flip's timing). Before suspecting the code: run the same list of VBLs, and compare with the neighbouring frames.
+- `--trace os_base,gemdos`: each Mxalloc, Mshrink, Fread in the log, without touching the program (`scripts/mem_test.sh`).
 - `keydown` through the FIFO: for the digits, the code sent gives the next scancode.
 
 **Hardware / TOS**

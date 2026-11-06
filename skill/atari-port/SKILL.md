@@ -41,5 +41,5 @@ STE target (AGT, C++), 1 MB version, several floppies, sister repositories: `FRA
 When a piece of work produces something reusable (base code, script, tool, trap,
 measured figure): propose it for the kit. Code: generalise it in `template/`, test it in a
 project created by `new-port.sh` (Falcon RGB, `MONITOR=vga`, `MACHINE=tt`), note it in
-`CHANGELOG.md`. Knowledge: a line in `FRAMEWORK.md`. The `modules/` (Beast code tied
-to its context) move into `template/` when a second port uses them.
+`CHANGELOG.md`. Knowledge: a line in `FRAMEWORK.md`. The `modules/` (code of a port tied
+to its context: Beast, Wing Commander) move into `template/` when a second port uses them.

@@ -16,6 +16,15 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- from Wing Commander (`~/Projets/wingcommander-falcon`, 2026-11):
+  - skeleton: `ikbd.i`: relative mouse (`enable_mouse`, `mouse_dx`, `mouse_dy`, `mouse_buttons`), ACIA overrun resynchronised (`ikbd_skip`), several
+    bytes per interrupt, `midi_tx`, the joypad's Pause seen at both reads of row 0 (`-DPAD_NO_PAUSE`); `falcon.i`: `basepage`,
+    `-DPRE_VIDEO` (`pre_video`: before any video change); `scripts/keyhold.sh`, `scripts/mem_test.sh`;
+  - modules: `opl2-dsp/`, `block-cache/` (checked under Hatari only); `FRAMEWORK.md`: AdLib, cache of blocks, buffers given
+    back, a first start from a fresh copy, Hatari traps;
+  - checked in a created project: `make`, `shot` (RGB, VGA, TT), `-DPRE_VIDEO` with a stub, `keyhold` (the square moves), `mem_test`
+    (4 and 14 MB identical). Not exercised by the demo: the mouse, `midi_tx`, the overrun path: used by Wing Commander (`midi_tx`: its
+    MT-32 on the owner's Falcon, test E3; the mouse's own test F4 not recorded). `keytest.sh`'s default VBLs give "missing captures" (fast machine; the same before these changes).
 - `branding/`: the logos of Bandersnatch Games, the fictional publisher of our original games (the
   owner's, 2026-10-31): the wide one as the first screen of a game, the badge for small places;
 - `ikbd.i` `read_pad`: the buttons of row 0 read before the directions (button A never seen on a real

@@ -31,12 +31,13 @@ and builds them: vasm, vlink, a56, EmuTOS, Python venv.)
 - `src/falcon.i`: startup, video mode (RGB/VGA converted), screens (VGA margins, TT, fast
   RAM), `show_screen`, `vsync`, `clock50` (logic at 50 Hz everywhere), TT low, 68040/68060
   caches, cookies. Copied window configurable (`WIN_X0`, `WIN_W`, `WIN_H`).
-- `src/ikbd.i`: keyboard, joystick (direct IKBD), Jaguar/STE joypad of port A; `controls_read`
-  (controls of the tick, also read at each VBL: a short press is not lost).
+- `src/ikbd.i`: keyboard, joystick (direct IKBD), relative mouse (`enable_mouse`), Jaguar/STE joypad of port A;
+  `controls_read` (controls of the tick, also read at each VBL: a short press is not lost); ACIA overruns
+  resynchronised; `midi_tx` (a routine for the MIDI transmitter's interrupt).
 - `src/lzb.i`: loading + in-place decompression of the .DAT files (`tools-c/lzb.c`).
 - `src/demo.s`: model of the game loop (50 Hz ticks, separate rendering, AUTOTEST, FREEZE).
 - `src/utils/`: `BANCMEM.PRG` (memory throughput), `RASTEST.PRG` (Videl rasters).
-- `scripts/`: `run`, `shot`, `series`, `keytest`, `freeze`, `bench`, `memtrace`, `sound`,
+- `scripts/`: `run`, `shot`, `series`, `keytest`, `keyhold` (real key presses), `mem_test` (a memory size, GEMDOS traced), `freeze`, `bench`, `memtrace`, `sound`,
   `kit-test`, `amiga`, `setup-tools`, `hatari-common` (Falcon, `MONITOR=vga`, `MACHINE=tt`,
   `CPULEVEL=6`, `MEMSIZE=4`).
 - `tools-py/`: `compare_png`, `avi_sound`, `dsp` (a56 -> Dsp_ExecProg), `c2p_gen`, `planar`,

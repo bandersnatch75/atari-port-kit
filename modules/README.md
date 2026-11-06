@@ -1,4 +1,4 @@
-# Modules: code proven in Beast, to adapt
+# Modules: code proven in a port, to adapt
 
 Copied as they are from `~/Projets/beast-falcon` (v0.3), and for `floppies/` from
 `~/Projets/beast-ste-1m` (v0.5). They work in Beast, but depend on its code (names,
@@ -9,6 +9,19 @@ Since 0.4 their comments and documents are in English; the code keeps Beast's na
 file names: `son.i`, `paquets.i`, `disque.s`...) until a port generalises it: they are the names
 its programs use. Names of the 0.2 skeleton (`horloge50`, `vider_caches`...): their English
 names in `migrate/0.3-english.txt`.
+
+`opl2-dsp/` and `block-cache/` come from `~/Projets/wingcommander-falcon` (2026-11), **checked under Hatari only**:
+see the status at the head of their documents.
+
+## opl2-dsp/: an AdLib (OPL2) synthesised by the DSP
+- `opl2.md`: the method, measures, DSP56001 traps. `opl.a56`: 9 FM channels at 24 585 Hz, envelopes every 16 samples.
+- `opl2.py`: model, exact and light. `oplt.s`, `test_opl.py`, `opl_test.sh`: the DSP against it. `check_opl2.py`: against
+  Nuked-OPL3 (LGPL, compiled apart, never distributed). `opl_host.i`: the 68030's side, extract.
+Not here: the game's AdLib driver, to port for each game.
+
+## block-cache/: data larger than the memory, blocks read on demand
+- `block-cache.md`: the method and how to provoke its bugs. `cache.i`, `load.i`: extracts of the game (handles, images,
+  its files). `image_cache.py`: reads per scene, in the bench.
 
 ## paula-sound/: the original Amiga music on the Falcon (DSP) and the TT (68030)
 - `son.i`: the original player (68000) run at the VBL, a fake Paula in memory, requests
