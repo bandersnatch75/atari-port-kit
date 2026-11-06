@@ -16,6 +16,15 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- skeleton: `falcon.i` clears conterm (`$484`, the TOS's key click and repeat) from the start and gives it back at every exit
+  (normal, `pre_video` refusing, screen not allocated: `quit_super`): a key held across `install_ikbd` repeated and clicked for
+  ever (from wingcommander-falcon 18f6d34; the two allocation failures are new here). Checked in a created project under
+  Hatari, EmuTOS (Falcon RGB, VGA, TT): key held from 4 to 10 s across the takeover, the old demo has noise and about 250 TOS
+  YM writes per second to the end of the recording, the new one none from the start of the program; control without a key:
+  none; conterm 04 in the program, 07 after Esc and after both early exits (04 without the restore, as a negative control);
+  captures identical to the pixel. Left: after the exit, clicks on the desktop until the next key press. No real machine: test A7 of
+  `docs/hardware-tests.md`.
+- `FRAMEWORK.md`: this trap; changing `OPTS` alone rebuilds nothing (`make -B`); a release built once from a fresh worktree.
 - from Wing Commander (`~/Projets/wingcommander-falcon`, 2026-11):
   - skeleton: `ikbd.i`: relative mouse (`enable_mouse`, `mouse_dx`, `mouse_dy`, `mouse_buttons`), ACIA overrun resynchronised (`ikbd_skip`), several
     bytes per interrupt, `midi_tx`, the joypad's Pause seen at both reads of row 0 (`-DPAD_NO_PAUSE`); `falcon.i`: `basepage`,

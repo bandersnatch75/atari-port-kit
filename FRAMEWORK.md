@@ -229,6 +229,8 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
 - Tagged versions (`v0.1`...), test kit regenerated, `VERSION.TXT`.
 - Before a release, **a first start from a fresh copy**, in an empty folder (`HD=folder`): Wing Commander's disks always
   had a file made on the Mac, whose converter did not exist: any new player would have stopped there. Compare the files to the bit.
+- **Build the release once from a fresh worktree** (`git worktree add`, `make`): Wing Commander's game depended on two
+  generated files missing from its Makefile, which only an old `build/` was hiding.
 - Never any data of the original in the repository (gitignore: `orig/`, `assets/extracted/`...).
 
 ## 11. Working with Claude Code
@@ -282,6 +284,12 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
 - A mode change (VsetScreen) clears the shown screen with the desktop colour: margins to make
   black again (section 8).
 - Drawing overflowing before line 0 or on the edges: plan allocated margins.
+- **A key held when the program takes the ACIA vector** (`install_ikbd`): the TOS never sees the release and
+  repeats and clicks for ever. `falcon.i` clears conterm (`$484`) bits 0 and 1 from the start and gives it back at the exit
+  (click alone: still ~1 s of sound with a key held over 4 s). Left as it is: the desktop may click after the exit, until the
+  next key press. Measured under Hatari only (demo: Falcon RGB, VGA, TT, EmuTOS): count the TOS's YM writes (`--trace psg_write`: a
+  ROM `pc`), which music does not mask, and record the sound. A Falcon game whose DAC takes only the matrix (`$ff8937` = 2) does not
+  play this noise, though the TOS still writes (Beast, Velocity): a silent recording alone proves nothing. Key codes in the FIFO: `01` is Esc, `1` the character.
 
 **Hatari / TOS (session of 2026-10-17)**
 - TOS 1.62 + `--auto` + a path longer than 13 characters (`A:\BEAST1M.PRG`): the TOS overflows a buffer (copy of
@@ -302,6 +310,10 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   (stale: `make` does not redo everything).
 - GNU make 3.81 of macOS: seen twice spinning idle (100 % CPU) after files were deleted: kill it,
   run it again.
+
+**make**
+- The Makefile is not a prerequisite of the programs: changing `OPTS` alone rebuilds nothing, the old program stays
+  (`make -B target`, then check with `md5`).
 
 **zsh (the shell of the sessions)**
 - No splitting of variables (`set -- $v`, `for x in $L`): `bash -c` or `${=L}`; a pattern without

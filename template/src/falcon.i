@@ -68,9 +68,12 @@ start:
 	trap	#1
 	addq.l	#6,sp
 	move.l	d0,old_ssp
+	move.b	$484.w,old_conterm	; the TOS's key click and repeat off from the start (conterm, bits 0, 1): a
+	and.b	#$fc,$484.w		;  key held at install_ikbd, its release never seen by the TOS, would repeat
+					;  and click for ever (Wing Commander, 2026-11-06); given back at the exit
 	ifd	PRE_VIDEO
 	bsr	pre_video		; (-DPRE_VIDEO: the game's routine, before any video change, TOS text: a
-	beq	sys_exit		;  screen of the machine, a first installation; Z = 1 to quit)
+	beq	quit_super		;  screen of the machine, a first installation; Z = 1 to quit)
 	endc
 
 	; save the video state
@@ -112,12 +115,12 @@ start:
 	move.w	d0,videl_mode
 .screen:
 	bsr	alloc_screen
-	beq	sys_exit
+	beq	quit_super
 	move.l	d0,screen
 	tst.w	machine_tt
 	beq.s	.vset
 	bsr	tt_init
-	beq	sys_exit
+	beq	quit_super
 	bra.s	.main
 
 .vset:	; VsetScreen(log, phys, 3, mode)
@@ -152,6 +155,7 @@ start:
 	beq.s	.pr
 	bsr	tt_palette_restore
 .pr:
+	move.b	old_conterm,$484.w	; (the TOS's key click and repeat as they were)
 	move.l	old_ssp,-(sp)		; back to user mode
 	move.w	#$20,-(sp)
 	trap	#1
@@ -171,6 +175,9 @@ start:
 sys_exit:
 	clr.w	-(sp)			; Pterm0
 	trap	#1
+quit_super:				; (leaving before any video change, in supervisor mode)
+	move.b	old_conterm,$484.w
+	bra.s	sys_exit
 
 ; Allocate a screen in ST-RAM, aligned on 256 bytes, with vga_margin black bytes before and after.
 ; Out: d0 = address (0 on failure, Z flag set)
@@ -675,6 +682,7 @@ old_phys:	ds.l	1
 old_log:	ds.l	1
 screen:		ds.l	1
 old_ssp:	ds.l	1
+old_conterm:	ds.w	1		; (a byte) the TOS's conterm ($484) at the start
 exit_msg:	ds.l	1
 exit_wait:	ds.w	1		; 1: wait for a key after the exit message
 vsync_tick:	ds.l	1		; (vsync in VGA) clock50 at the previous return
