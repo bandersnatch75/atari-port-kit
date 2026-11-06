@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 plageman75. Licence : GNU LGPL, version 2.1 or later (LICENSE-LGPL), not the MIT licence of the rest.
+# The envelope was written after reading Nuked OPL3 (Copyright (C) 2013-2020 Nuke.YKT, LGPL 2.1 or later,
+# https://github.com/nukeykt/Nuked-OPL3) : its structure and constant tables are close to it.
 # The OPL2 (the AdLib's YM3812) as the AdLib driver uses it (adlib.py : 9 melodic channels of 2 operators, waveforms
 # 0-3, register BD at 0 : no rhythm mode, no deep vibrato / tremolo) : a model written from the chip's documented
 # behaviour, to prepare the synthesis on the Falcon's DSP. Tables from their formulas. One step of the chip (49 716

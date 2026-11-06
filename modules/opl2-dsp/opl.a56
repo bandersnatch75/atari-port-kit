@@ -1,3 +1,6 @@
+; Copyright (C) 2026 plageman75. Licence : GNU LGPL, version 2.1 or later (LICENSE-LGPL), not the MIT licence of the rest.
+; From opl2.py, whose envelope was written after reading Nuked OPL3 (Copyright (C) 2013-2020 Nuke.YKT, LGPL 2.1 or
+; later, https://github.com/nukeykt/Nuked-OPL3) : its structure and constant tables are close to it.
 ; opl.a56 - the OPL2's synthesis on the DSP56001 : tools-py/wc/opl2.py's Light, to the bit (test_opl.py). 9 channels of 2
 ; operators. A block of 16 samples in one go : first the update of the envelopes (keys, levels, gains, increments,
 ; and what the writes changed), then for each sample and operator : the phase, a table per waveform, the gain.

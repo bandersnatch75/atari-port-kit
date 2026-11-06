@@ -17,6 +17,7 @@ see the status at the head of their documents.
 - `opl2.md`: the method, measures, DSP56001 traps. `opl.a56`: 9 FM channels at 24 585 Hz, envelopes every 16 samples.
 - `opl2.py`: model, exact and light. `oplt.s`, `test_opl.py`, `opl_test.sh`: the DSP against it. `check_opl2.py`: against
   Nuked-OPL3 (LGPL, compiled apart, never distributed). `opl_host.i`: the 68030's side, extract.
+  **`opl2.py` and `opl.a56` are under the LGPL 2.1 or later (`LICENSE-LGPL`): see `opl2.md`.**
 Not here: the game's AdLib driver, to port for each game.
 
 ## block-cache/: data larger than the memory, blocks read on demand

@@ -11,8 +11,9 @@ geometry (Wing Commander V23); here Hatari's load is 53.4 %. Figure from a machi
 ## Files
 - `opl2.py`: the model. `Opl2`: exact, at the chip's rate (49 716 Hz). `Light(rate, eg_every)`: integer, what the DSP does.
 - `check_opl2.py`: `Opl2` against Nuked-OPL3, a test tool compiled apart. Never in a repository or a program: LGPL.
-  `opl2.py`'s envelope was written after reading it: **its structure and constant tables are close: to keep in mind
-  for the licence of a published port.**
+- **Licence: `opl2.py` and `opl.a56` are under the LGPL 2.1 or later (`LICENSE-LGPL`), not the port's licence.**
+  `opl2.py`'s envelope was written after reading Nuked-OPL3, and its structure and constant tables are close. A published
+  port keeps their notices, credits Nuke.YKT, ships the LGPL's text and gives its sources (Wing Commander, 2026-11-06).
 - `opl.a56`: `Light(24585, 16)` to the bit: 9 melodic channels, 2 operators, waveforms 0-3. No rhythm mode (the game did not
   need it). A block of 16 samples in one go, a constant cost.
 - `oplt.s`, `test_opl.py`, `opl_test.sh`: the DSP against the model, in Hatari, over a capture of a game's writes.
