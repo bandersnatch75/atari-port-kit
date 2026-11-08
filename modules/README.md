@@ -13,6 +13,17 @@ names in `migrate/0.3-english.txt`.
 `opl2-dsp/` and `block-cache/` come from `~/Projets/wingcommander-falcon` (2026-11), **checked under Hatari only**:
 see the status at the head of their documents.
 
+## byod/: the player brings the game, the port converts it (Beast 030, 2026-11-08)
+- `byod.md`: the method (from Wing Commander, Beast 030 and Beast STE), measures on a real Falcon, traps.
+- `tools-py/`: `disks.py` (Amiga disks -> sources, in memory: IPF / WHDLoad, ByteKiller, states, fingerprint), `ipf.py`,
+  `recipe_engine.py` (Python engine of Beast's bytecode), `lzb.py` (`lzb.c` with light settings, in Python, to the byte),
+  `install_pc.py` (converter on a PC / Mac).
+- `src/install.s`, `src/convio.i`: the 68030 installer (checks, working folder, outputs checked, files moved at the end).
+- `scripts/`: `byod-kit.sh` (the PC / Mac converter's folder), `conv_test.sh`, `install_test.sh`, `install_fat.sh` (a real
+  FAT16 image), `install_pc_test.sh`.
+**Tied to Beast**: the operations of the bytecode, the states, the tables of the original's addresses; `convert.i` (the
+68030 converter, 4 000 lines) stays in `~/Projets/beast-falcon`. Generic already in the skeleton: `tools-py/audit_release.py`.
+
 ## opl2-dsp/: an AdLib (OPL2) synthesised by the DSP
 - `opl2.md`: the method, measures, DSP56001 traps. `opl.a56`: 9 FM channels at 24 585 Hz, envelopes every 16 samples.
 - `opl2.py`: model, exact and light. `oplt.s`, `test_opl.py`, `opl_test.sh`: the DSP against it. `check_opl2.py`: against

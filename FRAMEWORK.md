@@ -2,7 +2,7 @@
 
 From the port of Shadow of the Beast (Amiga -> Falcon, 2026-10, `~/Projets/beast-falcon`), then of its
 STE versions (`~/Projets/beast-ste`: 4 MB, hard disk; `~/Projets/beast-ste-1m`: 1 MB, 3 floppies; sections
-14 to 16).
+14 to 16), and of the distribution where the player brings the game (Beast, Wing Commander; section 17).
 What follows is what worked, what cost time, and the measured figures. The framework evolves with
 each port (section 13): what is still too specific to Beast is flagged.
 
@@ -231,7 +231,8 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   had a file made on the Mac, whose converter did not exist: any new player would have stopped there. Compare the files to the bit.
 - **Build the release once from a fresh worktree** (`git worktree add`, `make`): Wing Commander's game depended on two
   generated files missing from its Makefile, which only an old `build/` was hiding.
-- Never any data of the original in the repository (gitignore: `orig/`, `assets/extracted/`...).
+- Never any data of the original in the repository (gitignore: `orig/`, `assets/extracted/`...); before publishing a
+  repository or a release: `tools-py/audit_release.py` (section 17).
 
 ## 11. Working with Claude Code
 
@@ -256,6 +257,8 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   constant after its components, check in a listing (`-L file`).
 - Labels that are directives (`image`, `text`...): avoid them.
 - 68040/68060 instructions in `-m68030`: `dc.w` (e.g. `cpusha dc` = `$f478`, `bc` = `$f4f8`).
+- `\\` in a string stays two bytes: a path `"DIR\\FILE"` works on Hatari's GEMDOS drive and names every file `DIR.*` on
+  a real TOS (Beast's installer, 2026-11-07). Write `"DIR",92,"FILE"`.
 
 **Hatari (Falcon)**
 - Videl rendered in one block per frame: no rasters, `$ff820e` ignored, `VWRAP` = displayed width,
@@ -276,6 +279,10 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   flip's timing). Before suspecting the code: run the same list of VBLs, and compare with the neighbouring frames.
 - `--trace os_base,gemdos`: each Mxalloc, Mshrink, Fread in the log, without touching the program (`scripts/mem_test.sh`).
 - `keydown` through the FIFO: for the digits, the code sent gives the next scancode.
+- The GEMDOS drive (`--harddrive`) goes through the host's file system, whatever the TOS: wrong paths, failed `Frename`,
+  several files of the same name are all hidden. Anything that writes files (an installer) is also tested on a real FAT16
+  image (`modules/byod/scripts/install_fat.sh`: EmuTOS on IDE, `--ide-master d.cdr --gemdos-drive skip`). Its reads are
+  also free: a real Falcon on a memory card took ~4 times longer than Hatari for Beast's installation.
 
 **Hardware / TOS**
 - Video address: `$ff8201`, `$ff8203`, then `$ff820d` (otherwise the low byte falls back to 0).
@@ -382,5 +389,32 @@ Beast STE 1 MB on 3 floppies (`beast-ste-1m/docs/disquettes.md`, `modules/floppi
 - **Carrying from one repository to the other**: review the commits since the last common version, sort them
   (relevant / not relevant), have the owner choose and write their choice down (Beast: the reading of the controls
   carried to the Falcon, the STE's projectile kept like the original).
-- The same version number everywhere (V0.5); check that the title screen's font has the digits of the number (the
-  Falcon's did not have the 5).
+- The same version number while the versions move together (V0.5); its own number once one of them moves on (Beast
+  Falcon V0.7, STE V0.5). Check that the title screen's font has the digits of the number (the Falcon's lacked the 5,
+  the 6 and the 7, one at a time).
+
+## 17. Bring your own data: the player brings the game
+
+The programs and the repository hold nothing of the original; the player brings their copy and a converter makes
+the port's data files. Done three times: Wing Commander (GOG copy, 68030 converter at the first start, ~10 s under
+Hatari), Beast 030 (Amiga disks: IPF or WHDLoad; `INSTALL.PRG` ~10 min on a real Falcon, or a PC / Mac converter in
+~10 s, the same files to the byte), Beast STE (68000, 30 min). Detail, measures and Beast's files: `modules/byod/`.
+- **Order**: separate the program from the data (no `incbin`, rendering identical to the pixel); audit; decide the
+  accepted sources (legitimate copies only: Beast refuses the cracked disks); the Python tools stay the reference;
+  the converter on the target is checked against them piece by piece, to the bit (a test program, `conv_test.sh`).
+- **Audit** (`tools-py/audit_release.py`): every window of the original's data (`--orig`: the disk images and the
+  files unpacked from them, not the texts of an install) searched in the programs, the kits and the git history.
+  32 bytes for texts and pictures; 12 to catch small tables copied by hand, reading each hit (code idioms match by
+  chance). Wing Commander: quotes of the game's texts left in older versions of a doc: the history needs the audit too.
+- **Recognition**: a fingerprint of what the converter reads (size and CRC32 per file, or one hash of everything);
+  another copy is refused with a message that names the file, before anything is written.
+- **Recipe + engine** (Beast) rather than porting thousands of lines of data tools to the target: the Python takes
+  its decisions once and writes a bytecode of ours (operations, offsets, indexes; the pixels and colours read in the
+  player's copy at their address); the same bytecode runs in Python (reference, PC converter) and on the 68030.
+  Integer algorithms wherever both must give the same result (no PIL in that path).
+- **Installer**: checks first (memory, files, room on the drive), a working folder, each output checked, files
+  moved in place at the end; every `Fopen`/`Fwrite`/`Frename` checked (vasm's `\\` and Hatari's GEMDOS drive hid
+  a broken installer: section 12). Started by the game when its data are missing. Time it on the real machine.
+- **Speed on the target**: light compression settings (depth 16, no lazy choice: 3 times faster, files +5 %), do
+  not compute what the packed format drops, cache the expensive intermediate results, aim at the smallest machine
+  from the start (Beast: 2.9 MB at the peak, a 4 MB Falcon).

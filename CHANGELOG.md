@@ -16,6 +16,14 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- bring your own data (Beast 030 v0.7, Wing Commander, Beast STE, 2026-11): `FRAMEWORK.md` section 17 and traps of
+  section 12 (vasm keeps `\\` as two bytes in a path; Hatari's GEMDOS drive hides file errors and makes reads free);
+  module `byod/` (Beast's converter on a PC / Mac, 68030 installer, tests on a real FAT16 image, `byod.md`); skeleton:
+  `tools-py/audit_release.py` (from Wing Commander's, generalised: `--orig`, `--window`, `--no-git`, files or folders).
+  Checked in a created project: a copy of 40 bytes found in a file and in the git history, clean with `--head` once removed,
+  31 bytes missed at 32 and found at 12; on Beast 030 at 12 bytes: only the texts of a WHDLoad install (`--orig` must name the
+  game's data) and known coincidences (a counting sequence, two instruction idioms). Section 16: one version number per
+  repository once they diverge.
 - skeleton: `falcon.i` clears conterm (`$484`, the TOS's key click and repeat) from the start and gives it back at every exit
   (normal, `pre_video` refusing, screen not allocated: `quit_super`): a key held across `install_ikbd` repeated and clicked for
   ever (from wingcommander-falcon 18f6d34; the two allocation failures are new here). Checked in a created project under

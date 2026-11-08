@@ -20,6 +20,8 @@ explain the choices to the owner in French.
   2 frames. Always make a control run with a key without effect (30 = A).
 - `scripts/freeze.sh [folder]`: reference captures (`-DFREEZE=n`); `tools-py/compare_png.py ref
   other`: same rendering to the pixel?
+- `tools-py/audit_release.py [--head] [--window 12] [--orig FOLDER] [FILE or FOLDER...]`: before publishing, every window
+  of the original's data (`orig/` and `--orig` folders) searched in the git history and the files given (exit code 1 if found).
 - `scripts/bench.sh PROG.PRG`: measure written to the TOS console (Hatari `--conout 2`).
   **Profile before optimising.**
 - `scripts/sound.sh PROG.PRG [VBL] [out.wav]`: records the sound (Hatari AVI -> WAV).

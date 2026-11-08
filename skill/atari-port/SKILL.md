@@ -37,6 +37,13 @@ phases, the measured figures and the traps already met (Shadow of the Beast, Vel
 STE target (AGT, C++), 1 MB version, several floppies, sister repositories: `FRAMEWORK.md` sections 14 to 16,
 `modules/floppies/`; reference projects `~/Projets/beast-ste` (4 MB) and `~/Projets/beast-ste-1m` (1 MB).
 
+## The player brings the game (no data of the original distributed)
+`FRAMEWORK.md` section 17 and `modules/byod/byod.md`: program separated from the data, audit (`tools-py/audit_release.py`),
+accepted copies recognised by a fingerprint, the Python tools as the reference of a converter on the target (recipe +
+engine, checked to the bit), installer tested on a real FAT16 image (Hatari's GEMDOS drive hides file errors), and
+optionally the same chain in Python for a PC / Mac. Reference projects: `~/Projets/beast-falcon` (Amiga disks),
+`~/Projets/wingcommander-falcon` (GOG copy).
+
 ## Evolving the kit
 When a piece of work produces something reusable (base code, script, tool, trap,
 measured figure): propose it for the kit. Code: generalise it in `template/`, test it in a

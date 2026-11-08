@@ -41,7 +41,8 @@ and builds them: vasm, vlink, a56, EmuTOS, Python venv.)
   `kit-test`, `amiga`, `setup-tools`, `hatari-common` (Falcon, `MONITOR=vga`, `MACHINE=tt`,
   `CPULEVEL=6`, `MEMSIZE=4`).
 - `tools-py/`: `compare_png`, `avi_sound`, `dsp` (a56 -> Dsp_ExecProg), `c2p_gen`, `planar`,
-  `bitview`, `disasm`, `make_demo` (model of a data converter).
+  `bitview`, `disasm`, `make_demo` (model of a data converter), `audit_release` (nothing of the original in what
+  is published: FRAMEWORK.md section 17).
 - `docs/`: `hardware-tests.md` (generic tests of the base), `analysis.md`, `decisions.md`.
 - `CLAUDE.md`, `readme.txt`: templates (`{{...}}` to fill in).
 
