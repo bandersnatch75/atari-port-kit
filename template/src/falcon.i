@@ -103,6 +103,7 @@ start:
 	trap	#14
 	addq.l	#4,sp
 	move.w	d0,old_mode
+	bsr	save_videl		; Videl timing registers (SVGA: Screenblaster/Blowup)
 	move.w	#89,-(sp)		; mon_type: 2 = VGA
 	trap	#14
 	addq.l	#2,sp
@@ -152,8 +153,10 @@ start:
 	trap	#14
 	lea	14(sp),sp
 	tst.w	machine_tt
-	beq.s	.pr
-	bsr	tt_palette_restore
+	bne.s	.tt_pr
+	bsr	restore_videl		; Falcon: Videl timing (SVGA modes)
+	bra.s	.pr
+.tt_pr:	bsr	tt_palette_restore
 .pr:
 	move.b	old_conterm,$484.w	; (the TOS's key click and repeat as they were)
 	move.l	old_ssp,-(sp)		; back to user mode
@@ -571,6 +574,58 @@ clear_margins:
 .f:	movem.l	(sp)+,d0-d1/a0-a1
 	rts
 
+; Save the Videl timing and mode registers (Falcon only, in supervisor mode). Called at startup
+; before any mode change: captures SVGA modes (Screenblaster/Blowup with dhedberg adapter) that
+; VsetMode(-1) may not report. restore_videl writes them back at exit after VsetScreen.
+; Changes a0-a1.
+VIDEL_REGS	equ	17
+save_videl:
+	lea	$ffff8200.w,a0
+	lea	videl_saved,a1
+	move.w	$0e(a0),(a1)+		; line offset
+	move.w	$10(a0),(a1)+		; VWRAP
+	move.w	$66(a0),(a1)+		; SPSHIFT
+	move.w	$82(a0),(a1)+		; HHT
+	move.w	$84(a0),(a1)+		; HBB
+	move.w	$86(a0),(a1)+		; HBE
+	move.w	$88(a0),(a1)+		; HDB
+	move.w	$8a(a0),(a1)+		; HDE
+	move.w	$90(a0),(a1)+		; HSS
+	move.w	$a0(a0),(a1)+		; VFT
+	move.w	$a2(a0),(a1)+		; VBB
+	move.w	$a4(a0),(a1)+		; VBE
+	move.w	$a6(a0),(a1)+		; VDB
+	move.w	$a8(a0),(a1)+		; VDE
+	move.w	$aa(a0),(a1)+		; VSS
+	move.w	$ac(a0),(a1)+		; VCO
+	move.w	$c0(a0),(a1)+		; VCLK
+	rts
+
+; Restore the Videl registers saved by save_videl (Falcon only). Called after VsetScreen, which
+; restores screen addresses and TOS bookkeeping; this fixes up the timing registers for SVGA
+; modes that VsetScreen does not know about. Changes a0-a1.
+restore_videl:
+	lea	$ffff8200.w,a0
+	lea	videl_saved,a1
+	move.w	(a1)+,$0e(a0)		; line offset
+	move.w	(a1)+,$10(a0)		; VWRAP
+	move.w	(a1)+,$66(a0)		; SPSHIFT
+	move.w	(a1)+,$82(a0)		; HHT
+	move.w	(a1)+,$84(a0)		; HBB
+	move.w	(a1)+,$86(a0)		; HBE
+	move.w	(a1)+,$88(a0)		; HDB
+	move.w	(a1)+,$8a(a0)		; HDE
+	move.w	(a1)+,$90(a0)		; HSS
+	move.w	(a1)+,$a0(a0)		; VFT
+	move.w	(a1)+,$a2(a0)		; VBB
+	move.w	(a1)+,$a4(a0)		; VBE
+	move.w	(a1)+,$a6(a0)		; VDB
+	move.w	(a1)+,$a8(a0)		; VDE
+	move.w	(a1)+,$aa(a0)		; VSS
+	move.w	(a1)+,$ac(a0)		; VCO
+	move.w	(a1)+,$c0(a0)		; VCLK
+	rts
+
 ; Actual VBL rate after the first mode change (Falcon on RGB/TV; in VGA, vbl_60 is already
 ; set): the TOS 4.04 of a real Falcon may give 60 Hz despite the PAL bit (beast-falcon,
 ; 2026-10-23); logic and music would run at 60 ticks per second. 25 VBLs counted on Timer C
@@ -688,6 +743,7 @@ exit_wait:	ds.w	1		; 1: wait for a key after the exit message
 vsync_tick:	ds.l	1		; (vsync in VGA) clock50 at the previous return
 vga_margin:	ds.l	1		; bytes shown before the screen (VGA: centred picture), else 0
 old_mode:	ds.w	1
+videl_saved:	ds.w	VIDEL_REGS	; Videl timing registers saved at startup (save_videl)
 videl_mode:	ds.w	1		; mode of the program (VSETMODE_MODE adapted to the monitor)
 vga_monitor:	ds.w	1		; 1: VGA monitor (mon_type = 2)
 vbl_measured:	ds.l	1		; Timer C (200 Hz) during 25 VBLs at startup (measure_vbl; 0 in VGA)
