@@ -141,6 +141,29 @@ PC game with AdLib music: the game's driver ported to the 68030 and the OPL2 on 
 Commander: 24 585 Hz, 53 % of Hatari's DSP; real machine not measured yet). Let the player choose at the start: no
 sound, DSP, MT-32 (a default after 10 s, so scripts and players without a keyboard do not hang).
 
+**DMA counter non-atomic read** (`$ffff8909`/`$890b`/`$890d`): the 3-byte DMA play position
+is read one byte at a time; the high byte can change between reads, giving a position off by up
+to 65 536 bytes. Hit three times (Beast Paula, Wing Commander OPL2, Dangerous Racing engine):
+any code that reads the DMA position to decide where to write into the play buffer **must re-read
+and verify**:
+```asm
+.rdma:  moveq   #0,d0
+        move.b  $ffff8909.w,d0      ; high
+        move.b  d0,d2               ; save
+        swap    d0
+        move.b  $ffff890b.w,d1      ; mid
+        lsl.w   #8,d1
+        move.b  $ffff890d.w,d1      ; low
+        move.w  d1,d0               ; d0.l = 24-bit address
+        cmp.b   $ffff8909.w,d2      ; high byte changed?
+        bne.s   .rdma               ; yes: retry
+```
+Hatari's DMA counter is atomic (the bug is invisible there). On real hardware, without the
+verify loop, the VBL handler occasionally writes to a wrong position in the buffer, producing
+pops, silence or data corruption. The symptom is intermittent and hard to reproduce, which makes
+it costly to diagnose after the fact: **add the verify loop in every DMA-position read from
+the start**.
+
 ## 6. Data and memory
 
 - **One .DAT file per level**, read during the loading screen like the original (in
