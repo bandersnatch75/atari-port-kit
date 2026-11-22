@@ -310,6 +310,9 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
 **Hardware / TOS**
 - Video address: `$ff8201`, `$ff8203`, then `$ff820d` (otherwise the low byte falls back to 0).
 - MFP under TOS: software end of interrupt (`bclr` in ISRA/ISRB).
+- **Never hardcode a drive letter** (not even C:): the player's hard disk can be any letter (O:, P:...),
+  especially on Falcons with small partitions. Use `Dgetdrv` (`$19`) to get the current drive; `Dsetdrv`
+  only as a fallback when `--auto` leaves the drive on A: or B: (Wing Commander 030, 2026-11-15).
 - Mxalloc does not clear: make the screens black; screens in ST-RAM aligned on 256.
 - A mode change (VsetScreen) clears the shown screen with the desktop colour: margins to make
   black again (section 8).
