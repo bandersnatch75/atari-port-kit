@@ -16,6 +16,10 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- `FRAMEWORK.md` section 10: every ST / Falcon / TT game is released (and run under Hatari) with its programs
+  and README.TXT at the top and **all its data in a `DATA` subfolder** (`DATA\NAME.EXT`, generators writing into
+  `emu/hd/DATA/`); the owner's rule (2026-11-22), from Dangerous Racing and Lost In Fractal Time. Not yet applied
+  to the template's demo (`DEMO.DAT` still flat in `emu/hd/`): to do with the next skeleton change, and checked.
 - bring your own data (Beast 030 v0.7, Wing Commander, Beast STE, 2026-11): `FRAMEWORK.md` section 17 and traps of
   section 12 (vasm keeps `\\` as two bytes in a path; Hatari's GEMDOS drive hides file errors and makes reads free);
   module `byod/` (Beast's converter on a PC / Mac, 68030 installer, tests on a real FAT16 image, `byod.md`); skeleton:

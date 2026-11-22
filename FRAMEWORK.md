@@ -240,12 +240,22 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   Test / How / Expected / Result. **Each feature that depends on the hardware adds its
   tests there** when it is written.
 - `scripts/kit-test.sh`: the kit to copy to the machine (game, measure variants, tools,
-  .DAT, README.TXT, TESTS.TXT in CR/LF, VERSION.TXT with md5 and git version).
+  README.TXT, TESTS.TXT in CR/LF, VERSION.TXT with md5 and git version, the data in `DATA/`:
+  section 10).
 - `BANCMEM.PRG` (memory throughput, copies to the screen, chunky->planes) and `RASTEST.PRG` (Videl
   rasters) measure what Hatari cannot: their results decide the next options.
 
 ## 10. Release (even private)
 
+- **Layout of every ST / Falcon / TT game (the owner's rule, 2026-11-22)**: the folder of the
+  release holds only the program(s) (`GAME.PRG`, its variants) and `README.TXT`; **all the data
+  files go into a `DATA` subfolder** next to them (`.DAT`, music `.MP3` / `.PCM`, pictures, the
+  saved high scores...). The program opens each one as `DATA\NAME.EXT` (vasm: `dc.b
+  "DATA",92,"NAME.EXT",0`, a backslash written as 92: section 12; digits patched at run time
+  move 5 bytes further); the generators write into `emu/hd/DATA/` (Hatari's C: drive holds
+  the programs, `DATA/` the data), the zip is `GAME/` = programs + README.TXT + `DATA/`. Done in
+  Dangerous Racing (2026-11-18) and Lost In Fractal Time (2026-11-22). A new project does it
+  from the start; an older one when it is next released.
 - `readme.txt` in English, ASCII (readable on the TOS): description, requirements,
   installation, controls, modes, features of the port, **credits** (publisher, developer,
   authors, music, cover art; other people's code run or transcribed; tools).

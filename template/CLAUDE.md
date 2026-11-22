@@ -7,7 +7,8 @@ explain the choices to the owner in French.
 
 ## Commands
 - `make`: assembles `src/*.s` -> `build/{{GAME}}.PRG` (the game) and `build/tests/*.PRG` (test
-  variants, tools), data generated in `build/data/`; everything is copied to `emu/hd/` (= drive
+  variants, tools), data generated in `build/data/` (the release's data files go into a `DATA`
+  subfolder, read as `DATA\NAME.EXT`: FRAMEWORK.md section 10); everything is copied to `emu/hd/` (= drive
   C: of the Falcon, flat).
 - `scripts/run.sh [PROG.PRG]`: Hatari in a window (interactive use); `JOYPAD=1`: joypad A
   emulated on the keyboard.
