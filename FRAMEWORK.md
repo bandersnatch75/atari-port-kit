@@ -266,6 +266,8 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   generated files missing from its Makefile, which only an old `build/` was hiding.
 - Never any data of the original in the repository (gitignore: `orig/`, `assets/extracted/`...); before publishing a
   repository or a release: `tools-py/audit_release.py` (section 17).
+- YouTube videos of a release (three films: Mac / PC, Falcon accelerated, Falcon standard; title cards and thumbnails
+  with the title-screen logo): `modules/youtube-video/youtube-video.md`.
 
 ## 11. Working with Claude Code
 

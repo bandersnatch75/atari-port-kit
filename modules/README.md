@@ -24,6 +24,14 @@ see the status at the head of their documents.
 **Tied to Beast**: the operations of the bytecode, the states, the tables of the original's addresses; `convert.i` (the
 68030 converter, 4 000 lines) stays in `~/Projets/beast-falcon`. Generic already in the skeleton: `tools-py/audit_release.py`.
 
+## youtube-video/: the YouTube films of a game (Velocity, Dangerous Racing, 2026-11)
+- `youtube-video.md`: **the owner's preferences** (three films, content, title / end cards and thumbnails with the
+  title-screen logo, texts and chapters), the method, the traps.
+- `tools/`: Dangerous Racing's (`~/Projets/dangerous-video`): Hatari recording by scripts (`build.sh`, `gen.py`,
+  `all.sh`, `rec.py`, `avi.py`), 4K clips (`mkf.py`), editing (`edit.py`), `cards.py`, `thumbs.py`; `mac/`: the PC
+  game recording itself (`record-pc.diff`, `record-raylib.diff` for raylib 5.5, `gen.py`, `run.sh`).
+**Tied to Dangerous Racing**: symbols, keys, circuits, racers, paths, the patch's code.
+
 ## opl2-dsp/: an AdLib (OPL2) synthesised by the DSP
 - `opl2.md`: the method, measures, DSP56001 traps. `opl.a56`: 9 FM channels at 24 585 Hz, envelopes every 16 samples.
 - `opl2.py`: model, exact and light. `oplt.s`, `test_opl.py`, `opl_test.sh`: the DSP against it. `check_opl2.py`: against

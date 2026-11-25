@@ -1,0 +1,185 @@
+diff --git a/src/game.cpp b/src/game.cpp
+index 404ea65..2bdf715 100644
+--- a/src/game.cpp
++++ b/src/game.cpp
+@@ -25,6 +25,8 @@ const Track& Ctx::track(int n) {
+     return ref;
+ }
+ 
++int rec_state = 0, rec_rank = 0, rec_intro = 0;
++
+ namespace {
+ 
+ const float LOGO_T = 200, LOGO_IN = 40, LOGO_OUT = 40;     // make_intro.py
+@@ -259,12 +261,15 @@ struct GameHandle {
+     // --- the screens ---
+     bool frame() {
+         C.audio.update_music();
++        rec_state = scr;
+         if (scr == S_RACE) {
+             race->update();
+             BeginDrawing();
+             ClearBackground(BLACK);
+             race->draw();
+             EndDrawing();
++            rec_rank = race->done() ? 1 : 0;
++            rec_intro = (race->simulation().race_msg >= 6) ? 1 : 0;
+             if (race->done()) race_done();
+             return true;
+         }
+@@ -543,3 +548,20 @@ void game_delete(GameHandle* g) {
+     g->M.unload();
+     delete g;
+ }
++
++void game_set(GameHandle* g, const std::string& k, int v) {
++    if (k == "mode") g->champ_mode = std::clamp(v, 0, CHM_MODES - 1);
++    else if (k == "racer1") g->racer_p1 = std::clamp(v, 0, N_RACERS - 1);
++    else if (k == "racer2") g->racer_p2 = std::clamp(v, 0, N_RACERS - 1);
++    else if (k == "track") g->cur_track = std::clamp(v, 0, 11);
++    else if (k == "players") {
++        g->two_players = v >= 2;
++        g->rs_players = g->two_players ? 2 : 1;
++    } else if (k == "state") {
++        if (v == 2) g->new_race();
++        else if (v == 3) g->go(S_SELECT);
++        else if (v == 4) g->go(S_TRACKSEL);
++        else if (v == 5) g->duel_before();
++        else if (v == 6) g->start_race();
++    }
++}
+diff --git a/src/main.cpp b/src/main.cpp
+index cf46fa7..eccf9b4 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -15,11 +15,78 @@
+ 
+ void toggle_full_screen();
+ 
++#include <fstream>
++#include <sstream>
++#include <map>
++extern "C" {
++extern double rec_time;
++extern unsigned char rec_down[512], rec_pressed[512];
++extern void (*rec_hook)(void);
++void RecPullAudio(float* out, unsigned frames);
++}
++extern int rec_state, rec_rank, rec_intro, rec_autopilot;
++void game_set(GameHandle* h, const std::string& k, int v);
++static FILE *rec_v = nullptr, *rec_a = nullptr;
++static int rec_w, rec_h;
++static std::vector<unsigned char> rec_buf;
++extern "C" void glReadPixels(int, int, int, int, unsigned, unsigned, void*);
++extern "C" void glPixelStorei(unsigned, int);
++static void on_frame() {
++    if (!rec_v) return;
++    glPixelStorei(0x0D05, 1);
++    glReadPixels(0, 0, rec_w, rec_h, 0x1907, 0x1401, rec_buf.data());
++    fwrite(rec_buf.data(), 1, rec_buf.size(), rec_v);
++}
++static void record(GameHandle* g, const std::string& script, const std::string& out) {
++    std::map<std::string, int> K = {{"space", KEY_SPACE}, {"left", KEY_LEFT}, {"right", KEY_RIGHT}, {"up", KEY_UP},
++        {"down", KEY_DOWN}, {"esc", KEY_ESCAPE}, {"v", KEY_V}, {"m", KEY_M}, {"tab", KEY_TAB}, {"c", KEY_C}};
++    rec_autopilot = 1;
++    rec_w = GetRenderWidth(), rec_h = GetRenderHeight();
++    rec_buf.resize((size_t)rec_w * rec_h * 3);
++    rec_time = GetTime();
++    rec_hook = on_frame;
++    std::vector<float> pcm(1600);
++    auto frame = [&] {
++        if (!game_frame(g)) return false;
++        std::fill(std::begin(rec_pressed), std::end(rec_pressed), 0);
++        RecPullAudio(pcm.data(), 800);
++        if (rec_a) fwrite(pcm.data(), 4, 1600, rec_a);
++        rec_time += 1.0 / 60;
++        return true;
++    };
++    std::ifstream f(script);
++    std::string ln, name;
++    while (std::getline(f, ln)) {
++        std::istringstream in(ln.substr(0, ln.find('#')));
++        std::string c, a;
++        in >> c;
++        if (c.empty()) continue;
++        if (c == "wait") { double s; in >> s; for (int k = 0; k < (int)(s * 60 + 0.5); k++) frame(); }
++        else if (c == "key") { in >> a; rec_pressed[K.at(a)] = 1; frame(); }
++        else if (c == "set") { int v; in >> a >> v; game_set(g, a, v); }
++        else if (c == "state") { int v; in >> v; int n = 0; do frame(); while (rec_state != v && ++n < 18000); }
++        else if (c == "rank") { int n = 0; do frame(); while (!rec_rank && ++n < 18000); }
++        else if (c == "intro") { int n = 0; do frame(); while (!rec_intro && ++n < 18000); }
++        else if (c == "in") {
++            in >> name;
++            char cmd[1024];
++            std::snprintf(cmd, sizeof cmd, "ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s %dx%d -r 60 -i - -vf vflip,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p "
++                "-c:v hevc_videotoolbox -b:v 160M -tag:v hvc1 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 '%s/%s.mov'", rec_w, rec_h, out.c_str(), name.c_str());
++            rec_v = popen(cmd, "w");
++            rec_a = fopen((out + "/" + name + ".f32").c_str(), "wb");
++        } else if (c == "out") {
++            pclose(rec_v), fclose(rec_a), rec_v = rec_a = nullptr;
++            std::printf("%s %dx%d\n", name.c_str(), rec_w, rec_h);
++        } else std::printf("? %s\n", ln.c_str());
++    }
++    rec_hook = nullptr;
++}
++
+ int main(int argc, char** argv) {
+     Start st;
+     int frames = 0;
+     bool windowed = false;
+-    std::string shot;
++    std::string shot, rec_script, rec_out;
+ 
+     for (int i = 1; i < argc; i++) {
+         std::string a = argv[i];
+@@ -31,6 +98,7 @@ int main(int argc, char** argv) {
+         else if (a == "--windowed") windowed = true;
+         else if (a == "--shot") shot = next();
+         else if (a == "--frames") frames = std::atoi(next());
++        else if (a == "--record") rec_script = next(), rec_out = next();
+         else if (a == "--racers") {
+             st.racer1 = std::atoi(next());
+             st.racer2 = std::atoi(next());
+@@ -56,6 +124,8 @@ int main(int argc, char** argv) {
+     c.audio.init(c.dir);
+ 
+     GameHandle* g = game_new(c, st);
++    if (!rec_script.empty()) record(g, rec_script, rec_out);
++    else
+     for (int n = 1; !WindowShouldClose() && game_frame(g); n++) {
+         if (!shot.empty() && n >= frames) {        // (checks: the window after so many frames)
+             Image im = LoadImageFromScreen();
+diff --git a/src/sim.cpp b/src/sim.cpp
+index d9ce2db..2d01470 100644
+--- a/src/sim.cpp
++++ b/src/sim.cpp
+@@ -7,6 +7,8 @@
+ #include <cstdio>
+ #include <string>
+ 
++int rec_autopilot = 0;
++
+ 
+ Sim::Sim(const Track& track, bool two) : T(track), two_players(two) {
+     NS = C("NS");
+@@ -762,7 +764,8 @@ void Sim::tick(int p1_input, int p2_input) {
+     // player
+     int p_throttle;
+     long long p_steer;
+-    player_input(p1_input, player, p_throttle, p_steer);
++    if (rec_autopilot) driver(player, 0, 256, p_throttle, p_steer);
++    else player_input(p1_input, player, p_throttle, p_steer);
+     boost_input(p1_input, player, boost_fuel, p_throttle);
+     p1_throttle = p_throttle > 0;
+     car_update(player, p_throttle, p_steer);
+@@ -770,7 +773,9 @@ void Sim::tick(int p1_input, int p2_input) {
+     // rival / player 2
+     int r_throttle;
+     long long r_steer;
+-    if (two_players) {
++    if (two_players && rec_autopilot) {
++        driver(rival, (int)(rival_lane >> 8), rival_skill, r_throttle, r_steer);
++    } else if (two_players) {
+         player_input(p2_input, rival, r_throttle, r_steer);
+         boost_input(p2_input, rival, boost_fuel2, r_throttle);
+     } else {

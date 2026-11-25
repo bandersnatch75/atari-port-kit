@@ -1,6 +1,6 @@
 ---
 name: atari-port
-description: Method and skeleton to port a game (Amiga, ST, arcade...) to the Atari Falcon030, the TT030 or an accelerated Falcon (CT60), in 68030 assembler checked under Hatari, and pointers for an STE version (AGT, C++) or a floppy version. Use it to start a new Atari porting project, or to work in a project created by the atari-port-kit (a .kit-version file at the root, or a CLAUDE.md that mentions the atari-port-kit): organisation, game loop, checks by captures, measures, tests on real hardware, release.
+description: Method and skeleton to port a game (Amiga, ST, arcade...) to the Atari Falcon030, the TT030 or an accelerated Falcon (CT60), in 68030 assembler checked under Hatari, and pointers for an STE version (AGT, C++) or a floppy version. Use it to start a new Atari porting project, or to work in a project created by the atari-port-kit (a .kit-version file at the root, or a CLAUDE.md that mentions the atari-port-kit): organisation, game loop, checks by captures, measures, tests on real hardware, release, and the YouTube videos of a game (films of the Falcon and PC / Mac versions, title cards, thumbnails, texts).
 ---
 
 # Porting to the Falcon / TT / CT60 (atari-port-kit)
@@ -43,6 +43,13 @@ accepted copies recognised by a fingerprint, the Python tools as the reference o
 engine, checked to the bit), installer tested on a real FAT16 image (Hatari's GEMDOS drive hides file errors), and
 optionally the same chain in Python for a PC / Mac. Reference projects: `~/Projets/beast-falcon` (Amiga disks),
 `~/Projets/wingcommander-falcon` (GOG copy).
+
+## YouTube videos of a game
+**Read `modules/youtube-video/youtube-video.md` first**: the owner's preferences (three films: Mac / PC 1440p60, Falcon
+32 MHz + fast RAM, Falcon 16 MHz; races and a few menus; the game's AI drives; title card and thumbnails with the
+title-screen logo; texts with chapters), the tools (Hatari scripted, the PC game recording itself) and the traps (check
+that the player's car moves before recording everything). Reference projects: `~/Projets/dangerous-video`,
+`~/Projets/velocity-video`.
 
 ## Evolving the kit
 When a piece of work produces something reusable (base code, script, tool, trap,

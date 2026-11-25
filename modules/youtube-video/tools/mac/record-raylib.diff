@@ -1,0 +1,88 @@
+--- a/src/raudio.c
++++ b/src/raudio.c
+@@ -292,7 +292,7 @@
+     #define AUDIO_DEVICE_CHANNELS              2    // Device output channels: stereo
+ #endif
+ #ifndef AUDIO_DEVICE_SAMPLE_RATE
+-    #define AUDIO_DEVICE_SAMPLE_RATE           0    // Device output sample rate
++    #define AUDIO_DEVICE_SAMPLE_RATE           48000    // Device output sample rate
+ #endif
+ 
+ #ifndef MAX_AUDIO_BUFFER_POOL_CHANNELS
+@@ -502,7 +502,7 @@
+ 
+     // Keep the device running the whole time. May want to consider doing something a bit smarter and only have the device running
+     // while there's at least one sound being played
+-    result = ma_device_start(&AUDIO.System.device);
++    result = MA_SUCCESS;  /* (recording: pulled, RecPullAudio) */
+     if (result != MA_SUCCESS)
+     {
+         TRACELOG(LOG_WARNING, "AUDIO: Failed to start playback device");
+@@ -2877,3 +2877,5 @@
+ #undef AudioBuffer
+ 
+ #endif      // SUPPORT_MODULE_RAUDIO
++
++void RecPullAudio(float *out, unsigned int frames) { OnSendAudioDataToDevice(&AUDIO.System.device, out, NULL, frames); }
+--- a/src/rcore.c
++++ b/src/rcore.c
+@@ -96,6 +96,7 @@
+ #endif
+ 
+ #include "raylib.h"                 // Declares module functions
++double rec_time = 0; unsigned char rec_down[512], rec_pressed[512]; void (*rec_hook)(void) = 0;
+ 
+ // Check if config flags have been externally provided on compilation line
+ #if !defined(EXTERNAL_CONFIG_FLAGS)
+@@ -886,7 +887,8 @@
+ // End canvas drawing and swap buffers (double buffering)
+ void EndDrawing(void)
+ {
+-    rlDrawRenderBatchActive();      // Update and draw internal render batch
++    rlDrawRenderBatchActive();
++    if (rec_hook) rec_hook();      // Update and draw internal render batch
+ 
+ #if defined(SUPPORT_GIF_RECORDING)
+     // Draw record indicator
+@@ -1696,6 +1698,7 @@
+ // Get time in seconds for last frame drawn (delta time)
+ float GetFrameTime(void)
+ {
++    if (rec_hook) return 1.0f/60;
+     return (float)CORE.Time.frame;
+ }
+ 
+@@ -3117,6 +3120,7 @@
+ // Check if a key has been pressed once
+ bool IsKeyPressed(int key)
+ {
++    if (rec_hook) return rec_pressed[key];
+ 
+     bool pressed = false;
+ 
+@@ -3131,6 +3135,7 @@
+ // Check if a key has been pressed again
+ bool IsKeyPressedRepeat(int key)
+ {
++    if (rec_hook) return false;
+     bool repeat = false;
+ 
+     if ((key > 0) && (key < MAX_KEYBOARD_KEYS))
+@@ -3144,6 +3149,7 @@
+ // Check if a key is being pressed (key held down)
+ bool IsKeyDown(int key)
+ {
++    if (rec_hook) return rec_down[key];
+     bool down = false;
+ 
+     if ((key > 0) && (key < MAX_KEYBOARD_KEYS))
+--- a/src/platforms/rcore_desktop_glfw.c
++++ b/src/platforms/rcore_desktop_glfw.c
+@@ -1047,6 +1047,7 @@
+ // Get elapsed time measure in seconds since InitTimer()
+ double GetTime(void)
+ {
++    if (rec_hook) return rec_time;
+     double time = glfwGetTime();   // Elapsed time since glfwInit()
+     return time;
+ }

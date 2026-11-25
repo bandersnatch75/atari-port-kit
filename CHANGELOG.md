@@ -16,6 +16,9 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- module `youtube-video/` (Velocity, Dangerous Racing, 2026-11): the owner's preferences for the YouTube films of a game
+  (three films, races and a few menus, the AI driving, title / end cards and thumbnails with the title-screen logo,
+  texts with chapters), Dangerous Racing's tools, traps; pointers in `FRAMEWORK.md` section 10 and in the skill.
 - `FRAMEWORK.md` section 10: every ST / Falcon / TT game is released (and run under Hatari) with its programs
   and README.TXT at the top and **all its data in a `DATA` subfolder** (`DATA\NAME.EXT`, generators writing into
   `emu/hd/DATA/`); the owner's rule (2026-11-22), from Dangerous Racing and Lost In Fractal Time. Not yet applied
