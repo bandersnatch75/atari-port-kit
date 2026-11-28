@@ -13,14 +13,16 @@ game.)
 
 ## Test kit
 
-Prepared by `scripts/kit-test.sh` in `kit-test/` (to copy into one folder of the disk):
+Prepared by `scripts/kit-test.sh` in `kit-test/`, in the release's layout (copy the whole folder
+to the disk):
 
 | File | Contents |
 |---|---|
 | `{{GAME}}.PRG` | the game as distributed |
+| (its `VARIANTS`) | e.g. the busiest place with the frame rate on the screen (section D) |
 | `BANCMEM.PRG` | tool: memory and display measures (section M); results in `MESURES.TXT` |
 | `RASTEST.PRG` | tool: Videl raster effects (section R) |
-| `*.DAT` | the data (in the same folder) |
+| `DATA\` | the data (without the player's files: high scores, saves) |
 | `README.TXT`, `TESTS.TXT`, `VERSION.TXT` | readme, this list, md5 and version |
 
 ## A. Startup and system
@@ -56,7 +58,7 @@ Prepared by `scripts/kit-test.sh` in `kit-test/` (to copy into one folder of the
 
 | No. | Test | How | Expected | Result |
 |---|---|---|---|---|
-| D1 | Reference frame rate | variant with a measuring bar (if planned) at the busiest places | as under Hatari, or note the gap (Videl bus stealing) | - |
+| D1 | Reference frame rate | a variant showing the frame rate on the screen (FRAMEWORK.md section 9), at the busiest places, in an autotest scenario (the same frames as under Hatari); give Hatari's values here (`scripts/fps.sh`) | as under Hatari, or note the gap (Videl bus stealing; Hatari's own costs: FRAMEWORK.md section 12) | - |
 
 ## E. Sound
 

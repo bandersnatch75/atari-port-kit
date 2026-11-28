@@ -26,8 +26,10 @@ phases, the measured figures and the traps already met (Shadow of the Beast, Vel
   `clock50`, separate rendering, faithful version first, reference rendering identical to the pixel).
 - Game controls through `controls_read` (ikbd.i: read at each VBL, short presses are not lost).
 - Check every visual change by capture (`scripts/shot.sh`, `series.sh`, `freeze.sh` +
-  `tools-py/compare_png.py`), with targeted captures; profile before optimising.
-- Every feature that depends on the hardware: add its tests to `docs/hardware-tests.md`.
+  `tools-py/compare_png.py`), with targeted captures; profile before optimising
+  (`scripts/variant.sh` + `scripts/profile.sh`, `scripts/fps.sh`).
+- Every feature that depends on the hardware: add its tests to `docs/hardware-tests.md`, and to
+  `scripts/kit-test.sh` the variants they need (e.g. the frame rate on the screen).
 - Offer the owner to test before each commit; a deduction not observed is
   "to be confirmed".
 - Keep `CLAUDE.md` (`-D` variants, commands) and `docs/` up to date as the work goes.

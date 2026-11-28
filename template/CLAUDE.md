@@ -25,10 +25,17 @@ explain the choices to the owner in French.
   of the original's data (`orig/` and `--orig` folders) searched in the git history and the files given (exit code 1 if found).
 - `scripts/bench.sh PROG.PRG`: measure written to the TOS console (Hatari `--conout 2`).
   **Profile before optimising.**
+- `scripts/fps.sh PROG.PRG [VBL]`: frame rate (screen flips over 250 VBLs, timed by the 200 Hz
+  clock). `scripts/variant.sh NAME -DOPTION...`: a variant with its symbols (emu/hd/NAME.PRG);
+  `scripts/profile.sh NAME.PRG [FROM_VBL] [TO_VBL]`: Hatari's profiler, ms per frame at 16 MHz per
+  routine (`FRAME=`: the routine called once a frame, default `show_screen`; `SKIP=`: Hatari's own
+  costs, FRAMEWORK.md section 12).
 - `scripts/sound.sh PROG.PRG [VBL] [out.wav]`: records the sound (Hatari AVI -> WAV).
 - `scripts/memtrace.sh PROG.PRG VBL...`: memory `$3e0-$3ff` of a `-DDEBUG_MEM` version.
-- `scripts/kit-test.sh`: kit for a real machine in `kit-test/`; **tests on real hardware:
-  `docs/hardware-tests.md`, to extend with each feature that depends on the hardware**.
+- `scripts/kit-test.sh`: kit for a real machine in `kit-test/` (the release's layout: data in
+  `DATA\` without the player's files, `NO_KIT`; its `VARIANTS`, e.g. a frame rate one); **tests on
+  real hardware: `docs/hardware-tests.md`, to extend with each feature that depends on the
+  hardware**.
 - `scripts/amiga.sh`: the original in FS-UAE (if Amiga); F12 > Save state for the analysis.
 - `scripts/setup-tools.sh`: reinstalls the tools (vasm, vlink, a56, EmuTOS, Python venv).
 - Variants: {{VARIANTS}} (list kept up to date: name, options, what it is for).

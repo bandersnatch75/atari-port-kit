@@ -16,6 +16,16 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- test tools, from Lost In Fractal Time (2026-11-28): `scripts/kit-test.sh` builds the kit in the release's layout (programs,
+  README.TXT, TESTS.TXT, VERSION.TXT on top, data in `DATA\` without the player's files, `NO_KIT`; still flat for a project
+  that is, like the demo), its `VARIANTS` assembled with the Makefile's `VFLAGS` (read through a second makefile on stdin:
+  Apple's make 3.81 has no `--eval`); new `scripts/fps.sh` (frame rate), `scripts/variant.sh` (a variant with its symbols),
+  `scripts/profile.sh` (Hatari's profiler: ms per frame per routine, `FRAME=`, `SKIP=`); `FRAMEWORK.md` sections 7 (profiling
+  with Hatari, two cheap gains), 9 (the frame rate on the real machine: a variant writing frames x 100 in the score), 12
+  (`:trace` on every breakpoint; `--sound off` and DMA sound polling); template `docs/hardware-tests.md` (kit table, D1).
+  Checked in a created project: `make`; `kit-test.sh` flat, then with `emu/hd/DATA/` (HISCORE.DAT and a .SAV left out) and a
+  variant identical to the bit to `make`'s DEMOT.PRG; `variant.sh` (symbols kept); `profile.sh` on the demo (299 frames in 300
+  VBLs, `draw` 16 ms); `fps.sh` (50.3 fps).
 - module `youtube-video/` (Velocity, Dangerous Racing, 2026-11): the owner's preferences for the YouTube films of a game
   (three films, races and a few menus, the AI driving, title / end cards and thumbnails with the title-screen logo,
   texts with chapters), Dangerous Racing's tools, traps; pointers in `FRAMEWORK.md` section 10 and in the skill.

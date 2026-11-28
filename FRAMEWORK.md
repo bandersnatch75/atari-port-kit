@@ -190,7 +190,13 @@ the start**.
 
 - **Profile per routine in game** (`-DMESURE=n` in Beast, timed call macros, Timer A or the 200 Hz
   clock), per level, with a simulated joystick; `-DMESURE_1T`: one tick per frame (the work
-  of a frame at 50 fps).
+  of a frame at 50 fps). Without touching the code: Hatari's profiler, `scripts/variant.sh` (the
+  symbols) then `scripts/profile.sh` (ms per frame at 16 MHz per routine; Lost In Fractal Time,
+  2026-11: 0.85 ms a 32-pixel sprite, the web lines 23 ms of a 40 ms frame). Compare the same game
+  state: a scenario where the enemies die faster draws fewer sprites (count the calls).
+- Cheap gains found that way (Lost In Fractal Time): a line with both ends on the screen drawn
+  without the clipping (-3 ms a frame on 320 lines); a sprite line that puts nothing in its last
+  screen group skips its writes (the screen writes in ST-RAM are most of a masked blit).
 - **Each step keeps the rendering identical**: `scripts/freeze.sh` before/after, `compare_png.py`
   (in RGB: the indexes may change). **Targeted** captures on what the change touches;
   the full series only for a change that touches the whole rendering.
@@ -244,6 +250,11 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   section 10).
 - `BANCMEM.PRG` (memory throughput, copies to the screen, chunky->planes) and `RASTEST.PRG` (Videl
   rasters) measure what Hatari cannot: their results decide the next options.
+- **The frame rate on the real machine**: a variant (`-DSHOW_FPS` in Lost In Fractal Time) counts the
+  frames shown in each second of the 50 Hz clock and writes frames x 100 where the score is drawn
+  (002500 = 25 fps: no new display code); built by `kit-test.sh` (`VARIANTS`) for the busiest place,
+  in an autotest scenario (one tick per frame: the same frames as under Hatari), and played by hand.
+  Hatari's values (`scripts/fps.sh`) go into `docs/hardware-tests.md` section D.
 
 ## 10. Release (even private)
 
@@ -318,6 +329,13 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   several files of the same name are all hidden. Anything that writes files (an installer) is also tested on a real FAT16
   image (`modules/byod/scripts/install_fat.sh`: EmuTOS on IDE, `--ide-master d.cdr --gemdos-drive skip`). Its reads are
   also free: a real Falcon on a memory card took ~4 times longer than Hatari for Beast's installation.
+
+- A breakpoint without `:trace` stops in Hatari's debugger: a run without a window (`--parse`) waits
+  for ever. Every breakpoint of a script: `:trace` (and `:file` for its commands).
+- `--sound off` (the measuring scripts): polling the DMA sound counter (`$ff8909-$ff890d`, read twice
+  until equal: a mixer's position) took 4 to 13 ms a frame in Lost In Fractal Time's profile, the
+  same code costing little on a real Falcon as far as we know: set it apart (`profile.sh` `SKIP=`)
+  and compare frame rates of builds measured the same way.
 
 **Hardware / TOS**
 - Video address: `$ff8201`, `$ff8203`, then `$ff820d` (otherwise the low byte falls back to 0).
