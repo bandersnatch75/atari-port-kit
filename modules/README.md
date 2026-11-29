@@ -76,6 +76,12 @@ Simple version already in the skeleton: `template/src/lzb.i` (`lzb_load`, in one
   (raster experiments under Hatari), `optimisation.md` (optimisation log: steps, measures,
   abandoned attempts). Models of tone and precision for the docs of a new port.
 
+## palette-vbl/: safe palette writes on a real Falcon (LIFT, Velocity, Dangerous Racing, Beast Enhanced, 2026-11)
+- `palette-vbl.md`: the bug (TOS's VsetRGB is too slow for 256 colours at 16 MHz: graphic noise at the top of
+  the screen), the fix (staging buffer + $70 hook + fast movem, ~212 us), the API (pal_set, pal_black,
+  pal_vbl_on/off), traps, reference code from LIFT. **Generic**: the routines depend only on `falcon.i`
+  (`palette_addr`, `machine_tt`, `pal_shadow`).
+
 ## floppies/: a game on several floppies (Beast STE 1 MB, `~/Projets/beast-ste-1m`)
 - `disquettes.py`: 800 KB `.ST` images (80 tracks, 2 sides, 10 sectors, FAT12), one per floppy, serial
   number in the boot sector, files taken from a list of folders. **Tied to Beast**: the list

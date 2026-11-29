@@ -81,7 +81,13 @@ each VsetScreen that changes the mode) brings 50 Hz back. Safety net: `measure_v
 counts 25 VBLs on Timer C and sets `vbl_60` as in VGA (`vbl_measured`; `-DVBL_60`,
 `-DNO_VBL_MEASURE`, `-DTEST_VBL_MEASURE`: result at `$3e0`, `scripts/memtrace.sh`: 100 in RGB,
 ~84 in VGA). TT: same executable (cookie `_MCH`, `machine_tt`), drawn in 320x200 and copied in
-TT low (`tt_show`), palette through `palette_addr` (never `$ff9800` directly). CT60:
+TT low (`tt_show`), palette through `palette_addr` (never `$ff9800` directly).
+**Palette writes on the Falcon**: never write `palette_addr` directly with a `move.l/dbra` loop
+and never call VsetRGB (XBIOS 93): at 16 MHz the TOS's own copy takes ~480 us, long enough for
+the beam to reach the visible area. Use a staging buffer (`pal_buf`) and a $70 hook (`pal_vbl70`)
+with fast `movem` (~212 us); the game calls `pal_set` / `pal_black` and the hook applies it at
+the start of the next VBL, before the TOS handler. See `modules/palette-vbl/palette-vbl.md` for
+the reference code, the API and the traps. The TT is not affected (`tt_vbl`). CT60:
 `flush_caches`, `cpusha dc` before each screen change, no instruction missing from the 68060
 (64-bit `mulu.l`, `movep`...). Never give the Videl the address of a buffer in fast RAM
 (`fast_to_st`).
