@@ -159,7 +159,7 @@ start:
 	trap	#14
 	addq.l	#4,sp
 	bsr	restore_crossbar
-	move.w	#97,-(sp)		; Dsp_Unlock
+	move.w	#105,-(sp)		; Dsp_Unlock (XBIOS 105; 97 is Dsp_BlkHandShake: the exit hung)
 	trap	#14
 	addq.l	#2,sp
 .nosnd:
