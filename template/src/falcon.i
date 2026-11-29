@@ -139,12 +139,12 @@ start:
 	bsr	measure_vbl
 
 	; save the VBL vector and the sound matrix for cleanup at exit
-	move.l	$70.w,old_vbl70
-	tst.w	machine_tt
-	bne.s	.main
-	bsr	save_crossbar
 
-.main:	move.l	screen,a6
+.main:	move.l	$70.w,old_vbl70		; exit cleanup (all programs, owner 2026-11-29): the VBL vector,
+	tst.w	machine_tt		;  and on a Falcon the crossbar, given back as they were at exit
+	bne.s	.mn
+	bsr	save_crossbar
+.mn:	move.l	screen,a6
 	bsr	main
 
 	; safety net: restore the VBL vector, stop any sound still playing, restore the crossbar
