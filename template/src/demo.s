@@ -27,6 +27,7 @@ MAX_TICKS	equ	4		; ticks caught up at most per frame
 
 main:
 	bsr	install_ikbd
+	bsr	ikbd_resync		; (the joysticks' state from the start: ikbd.i)
 	move.l	palette_addr,a0		; save the system palette (given back on exit)
 	lea	pal_saved,a1
 	move.w	#255,d0

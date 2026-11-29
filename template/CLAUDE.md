@@ -101,7 +101,8 @@ by the video (optimistic measures), speed of a 68060 not representative, joypad 
   aligned on 256; data in any memory (mode 3).
 - Each program does `include "falcon.i"` and defines `main` (a6 = screen, supervisor).
 - Keyboard and joystick: `src/ikbd.i` (ACIA interrupt): `joy1`, `keys`, `joy_all`. The TOS path
-  (`Kbdvbase`/`joyvec`) received nothing in Hatari + EmuTOS.
+  (`Kbdvbase`/`joyvec`) received nothing in Hatari + EmuTOS. `ikbd_resync` after `install_ikbd` and
+  on entering each menu (a lost joystick event leaves a direction held).
 - Constants shared by Python and the assembler: generated in `build/data/*.i`, never copied.
 - numpy data for the Falcon: always `.astype(">u2")` (a scalar or an `np.concatenate` goes back
   to little-endian).

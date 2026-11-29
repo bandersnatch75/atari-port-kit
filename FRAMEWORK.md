@@ -338,6 +338,12 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   and compare frame rates of builds measured the same way.
 
 **Hardware / TOS**
+- **The IKBD's joystick events only tell changes**: one lost (an ACIA overrun during a long masked stretch: loading, a mode
+  change; `ikbd_irq` drops the packet in progress) leaves the last direction in `joy1` until the next event. Dangerous Racing's
+  testers (real Falcon, TOS 4.04, 2026-11-29): a direction held on the title, the mode moving by itself, the arrows dead until a
+  joystick fire. `ikbd.i` asks for the state (`ikbd_resync`, IKBD `$16`): after `install_ikbd`, on entering each menu, and after
+  an overrun (`ikbd_check`, in `controls_read`; a game reading `joy1` itself calls it). Keys lost in an overrun cannot be asked
+  again. Hatari answers `$16` but never overruns: test by setting `joy1` before the call.
 - Video address: `$ff8201`, `$ff8203`, then `$ff820d` (otherwise the low byte falls back to 0).
 - MFP under TOS: software end of interrupt (`bclr` in ISRA/ISRB).
 - **Never hardcode a drive letter** (not even C:): the player's hard disk can be any letter (O:, P:...),

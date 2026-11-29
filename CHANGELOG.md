@@ -16,6 +16,16 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- skeleton: `ikbd.i` asks the IKBD for the joysticks' state (`ikbd_resync`: command `$16`, its answer `$fd joy0 joy1` parsed;
+  joystick 0's `$fe` events kept in `joy0`), from Dangerous Racing (dangerous-falcon 19ac465, 2026-11-29). The joystick events
+  only tell changes: an ACIA overrun drops the packet in progress, and a lost "back to centre" left a direction in `joy1` until
+  the next event (testers on a real Falcon, TOS 4.04: the title's mode went back by itself, the arrows did nothing, until a
+  joystick fire). The overrun now sets `ikbd_lost`; `ikbd_check` (in `controls_read`) asks again; `ikbd_resync` after
+  `install_ikbd` (demo) and on entering each menu (the game). `ikbd_resync` keeps d0-d2/a0-a2 (TOS 4.04's XBIOS). Checked in a
+  created project under Hatari (which answers `$16`): `make`; the demo's captures unchanged (RGB, VGA, TT), the right arrow
+  still moves it (`keyhold.sh`); throwaway builds with `joy1` set to right before the call: with `ikbd_resync` the capture identical to the demo's, without it the square at the right edge, with
+  `ikbd_lost` set instead the square 2 px right (one tick before the answer). Ported the same day into the games that carry a copy.
+  Not checked: the real machine (template F4).
 - test tools, from Lost In Fractal Time (2026-11-28): `scripts/kit-test.sh` builds the kit in the release's layout (programs,
   README.TXT, TESTS.TXT, VERSION.TXT on top, data in `DATA\` without the player's files, `NO_KIT`; still flat for a project
   that is, like the demo), its `VARIANTS` assembled with the Makefile's `VFLAGS` (read through a second makefile on stdin:
