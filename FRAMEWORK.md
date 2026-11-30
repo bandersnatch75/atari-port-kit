@@ -273,6 +273,15 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
 - Tagged versions (`v0.1`...), test kit regenerated, `VERSION.TXT`.
 - Before a release, **a first start from a fresh copy**, in an empty folder (`HD=folder`): Wing Commander's disks always
   had a file made on the Mac, whose converter did not exist: any new player would have stopped there. Compare the files to the bit.
+- **Before every release, the 4 key configurations (the owner's rule, 2026-11-30, every project)**: the release
+  folder run under Hatari on a Falcon at 16 MHz and on a 68030 at 32 MHz with fast RAM (`--cpuclock 32 --ttram 64
+  --addr24 off`), each in RGB and in VGA (and the TT if the game runs there), the release build going on its own
+  through the opening, the title and a little of the game (`-DTITLE_AUTOFIRE=n`, Esc at a tick); captures at regular
+  intervals, a contact sheet per configuration, every one looked at: wrong colours, a palette left over, a crash, a
+  black screen. **At most 2 minutes a configuration, 8 in all** (`--fast-forward on`, no window). Model: Lost In
+  Fractal Time's `scripts/release-check.sh` (~2.5 min for the 4). Its v0.9.6 went out with Mandy cyan and the wasps
+  green (the palette written to the Videl unconverted, `$00RRGGBB` for `$RRGG00BB`), seen by a player: a capture made
+  at the time showed it, nobody looked.
 - **Build the release once from a fresh worktree** (`git worktree add`, `make`): Wing Commander's game depended on two
   generated files missing from its Makefile, which only an old `build/` was hiding.
 - Never any data of the original in the repository (gitignore: `orig/`, `assets/extracted/`...); before publishing a
