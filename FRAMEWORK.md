@@ -352,6 +352,11 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
 - Mxalloc does not clear: make the screens black; screens in ST-RAM aligned on 256.
 - A mode change (VsetScreen) clears the shown screen with the desktop colour: margins to make
   black again (section 8).
+- **The desktop's palette at the exit is `falcon.i`'s** (`desk_pal`, saved before any video change, written back last:
+  `desk_pal_restore`). The game never saves "the system palette" itself: in `main` the game's mode is already set (true
+  colour: colour 0 is the border; Velocity 1.32 gave back its black border, the desktop's windows black), and never writes
+  a palette after the exit. Check the return by the registers, not by a glance: `m $ff8240-$ff8260` and `m $ff9800-$ff9c00`
+  in Hatari's debugger before the launch and after the exit, identical, under EmuTOS and TOS 4.04 (2026-11-30).
 - Drawing overflowing before line 0 or on the edges: plan allocated margins.
 - **A key held when the program takes the ACIA vector** (`install_ikbd`): the TOS never sees the release and
   repeats and clicks for ever. `falcon.i` clears conterm (`$484`) bits 0 and 1 from the start and gives it back at the exit

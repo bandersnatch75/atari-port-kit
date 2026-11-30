@@ -28,11 +28,6 @@ MAX_TICKS	equ	4		; ticks caught up at most per frame
 main:
 	bsr	install_ikbd
 	bsr	ikbd_resync		; (the joysticks' state from the start: ikbd.i)
-	move.l	palette_addr,a0		; save the system palette (given back on exit)
-	lea	pal_saved,a1
-	move.w	#255,d0
-.ps:	move.l	(a0)+,(a1)+
-	dbra	d0,.ps
 	move.l	a6,screen_front		; two screens: a6 (falcon.i) and a second one, with the same
 	move.l	#SCR_SIZE,d0		;  VGA margin (centred picture); TT: in fast RAM
 	move.l	vga_margin,d1
@@ -106,12 +101,7 @@ main:
 	bra.s	.exit
 .file:
 	move.l	#msg_file,exit_msg
-	bra.s	.exit
-.end:	lea	pal_saved,a0		; give the system palette back
-	move.l	palette_addr,a1
-	move.w	#255,d0
-.pr:	move.l	(a0)+,(a1)+
-	dbra	d0,.pr
+.end:					; (the desktop's palette: falcon.i, desk_pal_restore)
 .exit:
 	bsr	remove_ikbd
 	rts
@@ -285,4 +275,3 @@ square_x:	ds.w	1		; state produced by the logic, read by the rendering
 square_y:	ds.w	1
 square_col:	ds.w	1
 rect_planes:	ds.w	8
-pal_saved:	ds.l	256

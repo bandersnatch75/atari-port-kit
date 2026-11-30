@@ -87,7 +87,11 @@ and never call VsetRGB (XBIOS 93): at 16 MHz the TOS's own copy takes ~480 us, l
 the beam to reach the visible area. Use a staging buffer (`pal_buf`) and a $70 hook (`pal_vbl70`)
 with fast `movem` (~212 us); the game calls `pal_set` / `pal_black` and the hook applies it at
 the start of the next VBL, before the TOS handler. See `modules/palette-vbl/palette-vbl.md` for
-the reference code, the API and the traps. The TT is not affected (`tt_vbl`). CT60:
+the reference code, the API and the traps. The TT is not affected (`tt_vbl`).
+**Desktop palette at the exit**: saved by `falcon.i` before any video change, given back last
+(`desk_pal_restore`); the game neither saves nor restores it (a palette read in `main` is the
+game's mode's: in true colour, colour 0 is the border). Check by the palette registers before
+the launch and after the exit (FRAMEWORK.md section 12). CT60:
 `flush_caches`, `cpusha dc` before each screen change, no instruction missing from the 68060
 (64-bit `mulu.l`, `movep`...). Never give the Videl the address of a buffer in fast RAM
 (`fast_to_st`).

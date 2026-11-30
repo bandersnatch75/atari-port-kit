@@ -20,7 +20,9 @@
   change (`desk_pal`) and writes them back as the last video step of the Falcon exit (`desk_pal_restore`), from Velocity
   (2026-11-30). A palette saved by the game in its own mode is not the desktop's (true colour: colour 0 is the border):
   Velocity 1.32 gave back its border's black as the desktop's colour 0 (white windows black). Checked under Hatari (EmuTOS
-  and TOS 4.04, RGB; TT): the desktop's registers after DEMOT's exit identical to those before the launch.
+  and TOS 4.04, RGB; TT): the desktop's registers after DEMOT's exit identical to those before the launch. The demo no
+  longer saves nor gives back "the system palette" itself; the rule and its check (the registers before / after, both
+  TOS) in FRAMEWORK.md section 12 and the template's CLAUDE.md.
 - skeleton: `ikbd.i` asks the IKBD for the joysticks' state (`ikbd_resync`: command `$16`, its answer `$fd joy0 joy1` parsed;
   joystick 0's `$fe` events kept in `joy0`), from Dangerous Racing (dangerous-falcon 19ac465, 2026-11-29). The joystick events
   only tell changes: an ACIA overrun drops the packet in progress, and a lost "back to centre" left a direction in `joy1` until
