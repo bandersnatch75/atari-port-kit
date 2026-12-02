@@ -25,6 +25,11 @@ phases, the measured figures and the traps already met (Shadow of the Beast, Vel
 - Respect the architecture decisions of the project's `CLAUDE.md` (logic at 50 Hz through
   `clock50`, separate rendering, faithful version first, reference rendering identical to the pixel).
 - Game controls through `controls_read` (ikbd.i: read at each VBL, short presses are not lost).
+- **Palette safety**: every time you write code that touches palette registers ($ff9800, $ff8240,
+  palette_addr, pal_buf), changes video mode (VsetScreen, VsetMode), switches the screen address,
+  draws into the visible screen, or transitions between game states: read and apply the 12 rules
+  in `modules/palette-safety/palette-safety.md`. Run through its checklist before saying the code
+  is done. Verify by registers in Hatari's debugger, not by screenshots.
 - Check every visual change by capture (`scripts/shot.sh`, `series.sh`, `freeze.sh` +
   `tools-py/compare_png.py`), with targeted captures; profile before optimising
   (`scripts/variant.sh` + `scripts/profile.sh`, `scripts/fps.sh`).

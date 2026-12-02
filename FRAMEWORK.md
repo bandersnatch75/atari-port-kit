@@ -367,7 +367,8 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   a palette after the exit. Check the return by the registers, not by a glance: `m $ff8240-$ff8260` and `m $ff9800-$ff9c00`
   in Hatari's debugger before the launch and after the exit, identical, under EmuTOS and TOS 4.04 (2026-11-30).
 - **Every change of video mode, screen or palette is checked for its blackouts and flashes** (owner's rule,
-  2026-12-02: the same palette defects came back in every port). At each such change, check that:
+  2026-12-02: the same palette defects came back in every port). The full 12-rule checklist with the
+  bug catalog across all projects is in `modules/palette-safety/palette-safety.md`. At each such change, check that:
   - the palette is black **before** anything slow or visible happens: reading a file (the last picture stayed in
     its colours during the read, then the mode changed: Beast Enhanced's true colour videos), a mode change, a
     new screen address, a picture drawn into the shown screen;

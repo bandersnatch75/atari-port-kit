@@ -16,6 +16,10 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- `modules/palette-safety/`: the 12 palette safety rules distilled from bugs fixed across all projects (Velocity,
+  Dangerous Racing, Beast STE/Falcon/Enhanced, Viewpoint, LIFT, Wing Commander, Tempest), with a checklist, a
+  verification procedure and the full bug catalog with commit references. Referenced from FRAMEWORK.md section 12,
+  the template's CLAUDE.md, and the atari-port skill.
 - rule (owner, 2026-12-02): every change of video mode, screen or palette is checked for its blackouts and flashes,
   by the Videl's registers at each VBL around it (Hatari's debugger), not by screenshots; the list of the defects met
   (palette not black while a file is read, TOS palette of VsetScreen, palette one VBL late, slow writes, true colour
