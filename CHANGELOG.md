@@ -16,6 +16,10 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- rule (owner, 2026-12-02): every change of video mode, screen or palette is checked for its blackouts and flashes,
+  by the Videl's registers at each VBL around it (Hatari's debugger), not by screenshots; the list of the defects met
+  (palette not black while a file is read, TOS palette of VsetScreen, palette one VBL late, slow writes, true colour
+  border and registers): FRAMEWORK.md section 12 and the template's CLAUDE.md. From Beast Enhanced's true colour videos.
 - skeleton: `falcon.i` saves the desktop's palettes (256 Videl colours `$ff9800`, 16 ST colours `$ff8240`) before any video
   change (`desk_pal`) and writes them back as the last video step of the Falcon exit (`desk_pal_restore`), from Velocity
   (2026-11-30). A palette saved by the game in its own mode is not the desktop's (true colour: colour 0 is the border):

@@ -88,6 +88,11 @@ the beam to reach the visible area. Use a staging buffer (`pal_buf`) and a $70 h
 with fast `movem` (~212 us); the game calls `pal_set` / `pal_black` and the hook applies it at
 the start of the next VBL, before the TOS handler. See `modules/palette-vbl/palette-vbl.md` for
 the reference code, the API and the traps. The TT is not affected (`tt_vbl`).
+**Each change of video mode, screen or palette**: check its blackouts (palette black before a file is read,
+before the mode or the address changes, before drawing into the shown screen; screen cleared; no TOS palette:
+VsetScreen without the mode; new colours only with their picture) by the registers at each VBL around it in
+Hatari's debugger (`$ff8200` address, `$ff8266` SPSHIFT, `$ff9800` palette), not by screenshots; in the four
+configurations; then on real hardware. FRAMEWORK.md section 12 (owner's rule, 2026-12-02).
 **Desktop palette at the exit**: saved by `falcon.i` before any video change, given back last
 (`desk_pal_restore`); the game neither saves nor restores it (a palette read in `main` is the
 game's mode's: in true colour, colour 0 is the border). Check by the palette registers before

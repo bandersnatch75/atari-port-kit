@@ -366,6 +366,29 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   colour: colour 0 is the border; Velocity 1.32 gave back its black border, the desktop's windows black), and never writes
   a palette after the exit. Check the return by the registers, not by a glance: `m $ff8240-$ff8260` and `m $ff9800-$ff9c00`
   in Hatari's debugger before the launch and after the exit, identical, under EmuTOS and TOS 4.04 (2026-11-30).
+- **Every change of video mode, screen or palette is checked for its blackouts and flashes** (owner's rule,
+  2026-12-02: the same palette defects came back in every port). At each such change, check that:
+  - the palette is black **before** anything slow or visible happens: reading a file (the last picture stayed in
+    its colours during the read, then the mode changed: Beast Enhanced's true colour videos), a mode change, a
+    new screen address, a picture drawn into the shown screen;
+  - the screen shown is cleared (Mxalloc does not clear; a mode change clears with the desktop colour) before the
+    palette comes back;
+  - the TOS writes no palette of its own: VsetScreen with a mode loads the default palette (white frame under
+    EmuTOS): address by VsetScreen(a, a, -1, -1), mode by VsetMode alone, VsetRGB(black) after, the VBL chain
+    held black for a few VBLs (Beast's `intro_mode`, `mode_vbl`);
+  - the new colours never meet the old picture, nor the old colours the new picture: the palette is asked one
+    VBL before its screen when `palette_vbl` writes it a VBL later (Beast's ending: one frame in the previous
+    colours at each video frame);
+  - the palette is written in the VBL with fast movem (`modules/palette-vbl`), never by a slow loop nor VsetRGB;
+  - true colour: no palette, colour 0 of `$ff9800` is the border; back in 8 bits, the 256 registers still hold
+    whatever was there: black them before the mode.
+  **How:** by the registers at each VBL around the change, not by screenshots (a one-frame flash is missed, and
+  under Hatari at 32 MHz + fast RAM the screenshots can be thousands of VBLs old): in Hatari's debugger
+  `b VBL = n :trace :once :file f.ini` for each VBL of the window (find it first with `b pc = <routine>` and
+  `e VBL`), f.ini holding `m $ff8200-$ff820e` (address), `m $ff8264-$ff8268` (SPSHIFT: `$0100` true colour, `$0010`
+  8 bits), `m $ff9800-$ff9840` (palette); no VBL may show a non-black palette with a screen that is not yet the
+  new picture. In the four configurations (16 / 32 MHz + fast RAM, RGB / VGA), and on the TT if it is a target.
+  Then on real hardware: `docs/hardware-tests.md` (Hatari's Videl hides the beam).
 - Drawing overflowing before line 0 or on the edges: plan allocated margins.
 - **A key held when the program takes the ACIA vector** (`install_ikbd`): the TOS never sees the release and
   repeats and clicks for ever. `falcon.i` clears conterm (`$484`) bits 0 and 1 from the start and gives it back at the exit
