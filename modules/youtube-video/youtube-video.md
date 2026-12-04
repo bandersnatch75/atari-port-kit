@@ -62,4 +62,7 @@ puts both back and rebuilds. `edit.py mac OUT.mp4`.
   (the user's `hatari.nvram` may be in 60 Hz). `--addr24 off` with fast RAM. Breakpoint conditions: a single `=`
   (`( race_count ).w = 0`).
 - `edit.py` reads its clips by relative paths: run it from the folder its paths start from.
+- **The recordings share one hard disk**: what a clip saves (options, records, campaign) changes the next run. Velocity
+  1.3.8 (2026-12-04): the menu clip's Esc on the OPTIONS page saved `OPTIONS.SAV`, and the re-recorded films kept the
+  old defaults; `TIMES.SAV` turned "NEW RECORD" into "YOUR TIME". Delete the saves before every batch (`all.sh`).
 - A race to its finish takes 3 minutes: record it whole, keep the last 30 s (`tail`).
