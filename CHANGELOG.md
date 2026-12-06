@@ -16,6 +16,17 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- skeleton: `falcon.i` saves and restores the desktop's whole Videl state (`save_videl`, `restore_videl`), on the
+  model of the Videl save / restore of mikrosk's ScummVM Atari backend (`backends/graphics/atari/atari-graphics-asm.S`,
+  2023): the screen address, `$ff820a`, `$ff820e`, `$ff8210`, `$ff8265`, `$ff8282-$ff8290`, `$ff82a2-$ff82ac`,
+  `$ff82c0`, `$ff82c2`, `$ff8260` / `$ff8266`; written back after the TOS's VsetMode / VsetScreen, just after a VBL;
+  a mode of the ST shifter (HHT <= `$b0`: ST low, ST medium, the Falcon's 4-colour modes) gets `$ff8266`, then
+  `$ff8260`, then `$ff82c2`, `$ff8210`, `$ff820e` again; a Falcon mode gets `$ff8266` cleared at a VBL and written at
+  the next one. The former `save_videl` (17 words at shifted offsets: the read-only VFC counter `$ff82a0` written
+  back, HSS and `$ff82c2` never, `$ff8266` written last) left every 4-colour desktop scrambled (testers of Velocity,
+  LIFT and Dangerous Racing, 2026-12-06: "the resolution is not restored"; seen under Hatari too). Checked under Hatari
+  by comparing the registers and the desktop before / after (EmuTOS and TOS 4.04, RGB and VGA, 11 desktop modes).
+  Every port's `falcon.i` has to take the new pair (the old one is in all of them).
 - `modules/palette-safety/`: the 12 palette safety rules distilled from bugs fixed across all projects (Velocity,
   Dangerous Racing, Beast STE/Falcon/Enhanced, Viewpoint, LIFT, Wing Commander, Tempest), with a checklist, a
   verification procedure and the full bug catalog with commit references. Referenced from FRAMEWORK.md section 12,

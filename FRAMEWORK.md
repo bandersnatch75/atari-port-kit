@@ -366,6 +366,12 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   colour: colour 0 is the border; Velocity 1.32 gave back its black border, the desktop's windows black), and never writes
   a palette after the exit. Check the return by the registers, not by a glance: `m $ff8240-$ff8260` and `m $ff9800-$ff9c00`
   in Hatari's debugger before the launch and after the exit, identical, under EmuTOS and TOS 4.04 (2026-11-30).
+- **The desktop's Videl state at the exit is `falcon.i`'s too** (`save_videl` at startup, `restore_videl` after the
+  TOS's VsetMode / VsetScreen; after mikrosk's ScummVM backend): the registers alone do not tell the whole state. The
+  Videl takes its shift mode from the last of `$ff8260` (ST shifter: ST low, ST medium, the Falcon's 4 colours) and
+  `$ff8266` written: writing `$ff8266` after the TOS had set a 4-colour desktop left it reading 4 planes, the
+  registers read back identical (2026-12-06, all ports). Check the return from several desktop modes (16, 4 and 2
+  colours, ST low, ST medium, ST high in VGA), registers and a capture of the desktop.
 - **Every change of video mode, screen or palette is checked for its blackouts and flashes** (owner's rule,
   2026-12-02: the same palette defects came back in every port). The full 12-rule checklist with the
   bug catalog across all projects is in `modules/palette-safety/palette-safety.md`. At each such change, check that:
