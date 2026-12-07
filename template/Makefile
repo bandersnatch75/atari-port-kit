@@ -18,7 +18,7 @@ build/%.PRG:
 	cp $@ emu/hd/
 
 # A variant = the same source with other options (-D...): OPTS specific to the target
-DEMO_DEPS := src/demo.s src/falcon.i src/ikbd.i src/lzb.i build/data/demo.i
+DEMO_DEPS := src/demo.s src/falcon.i src/machcheck.i src/ikbd.i src/lzb.i build/data/demo.i
 build/DEMO.PRG: $(DEMO_DEPS)
 build/tests/DEMOT.PRG: OPTS := -DAUTOTEST=1
 build/tests/DEMOT.PRG: $(DEMO_DEPS)
@@ -37,8 +37,8 @@ build/lzb: tools-c/lzb.c
 build/data/c2p8.i: tools-py/c2p_gen.py
 	@mkdir -p build/data
 	$(PY) tools-py/c2p_gen.py $@
-build/tests/BANCMEM.PRG: src/utils/bancmem.s src/falcon.i build/data/c2p8.i
-build/tests/RASTEST.PRG: src/utils/rastest.s src/falcon.i
+build/tests/BANCMEM.PRG: src/utils/bancmem.s src/falcon.i src/machcheck.i build/data/c2p8.i
+build/tests/RASTEST.PRG: src/utils/rastest.s src/falcon.i src/machcheck.i
 
 # DSP56001 programs (a56) -> binary for Dsp_ExecProg + constants (build/data/<name>_dsp.i)
 build/data/%.dsp: src/%.a56 tools-py/dsp.py

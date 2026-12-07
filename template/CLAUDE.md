@@ -17,6 +17,10 @@ explain the choices to the owner in French.
   >200 VBLs: capture at 400 at least.
 - `scripts/series.sh PROG.PRG VBL COUNT [STEP]`: series of captures (animation frame by frame,
   with an AUTOTEST variant).
+- `scripts/machine-test.sh PROG.PRG [st|ste|megaste|tt|falcon] [TOS image]`: a machine that is not a target
+  gets a TOS message (`src/machcheck.i`, settings `MACH_TARGETS`, `MACH_MSG`) and the desktop again: captures
+  `shots/mach_<machine>_a.png` (message) and `_b.png` (desktop), crash or not. `tools-py/check68000.py PROG.PRG`:
+  68000 code from `start` to the refusal (vasm turns a far `bsr` into a 68020 `bsr.l`).
 - `scripts/keytest.sh PROG.PRG CODE`: holds a key down (decimal ST code, 77 = right) and captures
   2 frames. Always make a control run with a key without effect (30 = A).
 - `scripts/freeze.sh [folder]`: reference captures (`-DFREEZE=n`); `tools-py/compare_png.py ref

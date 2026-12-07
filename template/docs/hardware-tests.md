@@ -35,6 +35,7 @@ to the disk):
 | A4 | Reading the .DAT files on a real disk | IDE / CF / SCSI; time the loadings | no error; durations noted (Hatari: almost instant) | - |
 | A5 | Started from a subfolder | kit in `C:\{{GAME}}\` | the .DAT files are found | - |
 | A6 | With accessories / AUTO (NVDI...) | usual setup | no conflict (IKBD and VBL hooked) | - |
+| A0 | Started on a machine that is not a target (ST / STE; `src/machcheck.i`) | run the game on an ST or STE (or in an emulator) | its message, "Machine found", a key: the desktop again, no bombs | Hatari (`scripts/machine-test.sh`, TOS 1.04 / 1.62 / 2.06 / 3.06): OK; real ST: - |
 | A7 | A key held when the program takes the keyboard (the TOS's click and repeat off from the start: `falcon.i`, conterm `$484`) | hold a key during the start of the program; then quit, and press a key on the desktop | no click, no noise in the program; the desktop's click and repeat back after the exit (a key held at the takeover: clicks until the next key) | Hatari + EmuTOS: OK; real TOS: - |
 
 ## B. Video, RGB / TV (PAL 50 Hz)

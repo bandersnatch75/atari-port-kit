@@ -16,6 +16,18 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- skeleton: target machine check at startup (`src/machcheck.i`, included by `falcon.i` just after Mshrink and
+  `Super(0)`): on another machine (ST, STE, Mega STE, a TT if not a target, clones), back to user mode, a TOS text
+  ("<game> needs an Atari Falcon030.", "Machine found: an Atari STE.", "Press a key to return to the desktop."),
+  a key, Pterm0. Settings `MACH_TARGETS` (1 ST, 2 STE, 4 TT, 8 Falcon; default 12), `MACH_CPU`, `MACH_MSG`
+  (the program's text), `MACH_USER` (a launcher in user mode), `MACH_FORCE` (tests). Testers in an ST emulator
+  (Dangerous Racing, Velocity, 2026-12-06): address error, vasm's `bsr.l` (`$61ff`) read by the 68000 as a branch
+  to an odd address. `falcon.i` hides the mouse after the check (TOS 1.62: Line-A or TOS text in supervisor mode
+  after Mshrink = double bus error in the desktop); the Makefile depends on `src/machcheck.i`.
+  `scripts/machine-test.sh` (Hatari driven by its command FIFO, any machine and TOS, captures message / desktop,
+  crash detection), `tools-py/check68000.py` (68000 code from `start` to the refusal), `docs/hardware-tests.md` A0,
+  `modules/machine-check/machine-check.md`. Checked under Hatari: EmuTOS 1.4 and TOS 1.04 (no cookie jar), 1.62,
+  2.06, 3.06, 4.04, in a created project (DEMO, BANCMEM, RASTEST) and in every port.
 - skeleton: `falcon.i` saves and restores the desktop's whole Videl state (`save_videl`, `restore_videl`), on the
   model of the Videl save / restore of mikrosk's ScummVM Atari backend (`backends/graphics/atari/atari-graphics-asm.S`,
   2023): the screen address, `$ff820a`, `$ff820e`, `$ff8210`, `$ff8265`, `$ff8282-$ff8290`, `$ff82a2-$ff82ac`,

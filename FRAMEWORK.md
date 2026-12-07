@@ -219,6 +219,10 @@ the start**.
 ## 8. Machines: VGA, TT030, CT60
 
 The base (`falcon.i`) already handles them; points to respect in the game's code:
+- **Other machines (ST, STE...)**: `machcheck.i`, at the top of `start`, refuses them with a TOS message and
+  the desktop again (testers in an ST emulator: address error, 2026-12-06). Each game sets `MACH_TARGETS` (1 ST,
+  2 STE, 4 TT, 8 Falcon) and its text; **68000 code only before the check** (vasm makes a far `bsr` a `bsr.l`);
+  `scripts/machine-test.sh`, `tools-py/check68000.py`; `modules/machine-check/machine-check.md`.
 - **VGA**: modes written for RGB, converted by `screen_mode`; screens allocated with `vga_margin`
   (`alloc_margin`); logic on `clock50` (60 Hz -> 50 ticks/s); never count VBLs. The mode
   change clears the whole shown screen (margins included) with the desktop's background colour
@@ -282,6 +286,9 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   Fractal Time's `scripts/release-check.sh` (~2.5 min for the 4). Its v0.9.6 went out with Mandy cyan and the wasps
   green (the palette written to the Videl unconverted, `$00RRGGBB` for `$RRGG00BB`), seen by a player: a capture made
   at the time showed it, nobody looked.
+- **And the machines it refuses** (2026-12-06): each program of the zip on an ST (TOS 1.04) and an STE (TOS 1.62),
+  `scripts/machine-test.sh PROG.PRG st|ste [TOS]`: its message, then the desktop; `tools-py/check68000.py` on each
+  program (section 8).
 - **Build the release once from a fresh worktree** (`git worktree add`, `make`): Wing Commander's game depended on two
   generated files missing from its Makefile, which only an old `build/` was hiding.
 - Never any data of the original in the repository (gitignore: `orig/`, `assets/extracted/`...); before publishing a

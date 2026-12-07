@@ -13,6 +13,12 @@ names in `migrate/0.3-english.txt`.
 `opl2-dsp/` and `block-cache/` come from `~/Projets/wingcommander-falcon` (2026-11), **checked under Hatari only**:
 see the status at the head of their documents.
 
+## machine-check/: a message and the desktop on a machine that is not a target (2026-12-06)
+- `machine-check.md`: why (vasm's `bsr.l` = address error on a 68000), the settings, the rules, the tests.
+  **The code is in the skeleton**: `template/src/machcheck.i` (included by `falcon.i`), `template/scripts/machine-test.sh`,
+  `template/tools-py/check68000.py`; put into every Falcon / TT port (Dangerous Racing, Velocity, LIFT, Viewpoint, Tempest,
+  Beast 030 and Enhanced, Wing Commander, Alien Breed, Synthetic Warriors; openworld by its own session).
+
 ## byod/: the player brings the game, the port converts it (Beast 030, 2026-11-08)
 - `byod.md`: the method (from Wing Commander, Beast 030 and Beast STE), measures on a real Falcon, traps.
 - `tools-py/`: `disks.py` (Amiga disks -> sources, in memory: IPF / WHDLoad, ByteKiller, states, fingerprint), `ipf.py`,
