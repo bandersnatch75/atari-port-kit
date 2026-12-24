@@ -21,7 +21,9 @@ screens, files, release, videos: `house/README.md`), `FRAMEWORK.md` (+ `framewor
 3. Check the skeleton: `make && scripts/shot.sh DEMO.PRG 400`, read the PNG (gradient + square).
 4. Fill in with the owner the `{{...}}` of `CLAUDE.md` and `readme.txt` (credits: publisher,
    developer, authors, music, cover art).
-5. Follow the phases of `FRAMEWORK.md`: analysis of the original -> measured prototype of the worst screen
+5. Before choosing an engine, read `techniques/README.md` (true colour or planes or c2p per
+   machine, DSP geometry, span buffer, textures, rasters: figures already measured).
+6. Follow the phases of `FRAMEWORK.md`: analysis of the original -> measured prototype of the worst screen
    and choice of the engine (written in `docs/decisions.md`) -> implementation level by level.
 
 ## In an existing project of the kit

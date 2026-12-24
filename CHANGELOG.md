@@ -16,6 +16,13 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- `techniques/` (the owner, 2026-12-24: techniques catalogued per machine, in each kit): one file per
+  rendering technique, variants with figures, kept / abandoned and why, reference code, traps, sources.
+  Machine-independent (linked from the Amiga kit): `3d-pipeline.md`, `visibility-order.md`,
+  `meshes-converters.md`, `reference-renderers.md`. The Falcon's own: `pixel-output.md`, `dsp-geometry.md`,
+  `gouraud.md`, `textures.md`, `detail-fog.md`, `sky-horizon.md`, `rasters.md`, `films.md`, `layers-2d.md`,
+  `scaled-bitmaps.md`, `vector-webs.md`, `figures.md`. From the docs of Velocity, Dangerous Racing,
+  UNDERCOVER, Way of the Falcon, Viewpoint, Wing Commander I and II, Beast, Tempest.
 - kit sorted into four places, as `~/Projets/amiga-port-kit` was built: `template/` (unchanged code),
   `modules/` (each module's document now says what it is tied to; `README.md` a table with its source;
   new `packages.md`, `amiga-analysis.md`), `house/` (new: `README.md` in step with the Amiga kit's,

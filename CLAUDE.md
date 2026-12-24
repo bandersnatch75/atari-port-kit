@@ -15,6 +15,10 @@ comments, docs, commit messages) is in English, plain ASCII.
   `MACHINE=tt`). Kill only your own Hatari, by PID.
 - `modules/`: copies from a port, not generalised; do not change their code without a port that
   uses them (generalise it then, and move it into `template/`). Their code keeps the port's names.
+- `techniques/`: one file per rendering technique (variants, figures per machine, kept,
+  abandoned and why, reference code, traps), every claim with its source; the Amiga kit's
+  `techniques/` links to the machine-independent ones (`3d-pipeline.md`, `visibility-order.md`,
+  `meshes-converters.md`, `reference-renderers.md`): keep those names.
 - `house/` is shared with the Amiga kit (`~/Projets/amiga-port-kit/house/README.md`): keep the two
   in step.
 - Keep `FRAMEWORK.md` short and measured; note each version in `CHANGELOG.md` (git tag).

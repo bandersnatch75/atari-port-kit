@@ -76,7 +76,9 @@ beat true colour, `history.md`). Measured facts that guide the choice:
   RGB if the write fits in the line's blank (`RASTEST.PRG`).
 - Shifting while drawing costs almost as much as a precomputed version: useful to save memory (Beast 4 MB).
 
-Write the decision, the figures and the alternatives in `docs/decisions.md` (and `CLAUDE.md`).
+The techniques already tried, with their figures per machine: `techniques/` (pixel output, DSP
+geometry, visibility order, textures, rasters...). Write the decision, the figures and the
+alternatives in `docs/decisions.md` (and `CLAUDE.md`).
 
 ## 4. Phase 3: implementing, level by level
 
@@ -361,6 +363,7 @@ When a piece of work produces something reusable (base code, script, tool, trap,
 - a port's code still tied to it into `modules/`, with its document saying what it is tied to; it
   moves into `template/` when a second port uses it;
 - knowledge into this file (the rule, its source in parentheses) and the story into `history.md`;
+- a rendering technique tried (kept or abandoned, with its figures) into `techniques/`;
 - presentation into `house/` (in step with `~/Projets/amiga-port-kit/house/`);
 - a line in `CHANGELOG.md`; a project notes the kit version it was made from (`.kit-version`).
 

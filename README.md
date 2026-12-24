@@ -10,6 +10,7 @@ floppies).
 |---|---|
 | `FRAMEWORK.md` | **the method**: rules only (principles, phases, measured figures, traps), each with its source |
 | `framework/` | long rule sets of the method: `palette-safety.md` (12 rules), `machine-check.md` |
+| `techniques/` | rendering techniques on the Falcon / CT60 / TT: what was tried, kept, abandoned, with figures and sources |
 | `history.md` | the stories and figures behind the rules, by section of `FRAMEWORK.md` |
 | `new-port.sh` | creates a project from the template |
 | `template/` | the skeleton of a project: tested 68030 base, Hatari scripts, tools, template docs |
