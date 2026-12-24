@@ -236,7 +236,8 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   (640 px): one pixel in two; no DSP (sound by the 68030), no joypad.
 - **CT60 (68060)**: no 64-bit `mulu.l`/`divu.l`, `movep`, `cas2`, `chk2`;
   `flush_caches` after modifying code (branch cache included); `cpusha dc`
-  before showing a screen; hardware waits by bus reads, never by `nop`;
+  before showing a screen, and after clearing a screen or its margins (`alloc_margin`,
+  `clear_margins`: zeros left in the cache, garbage on a real CT60); hardware waits by bus reads, never by `nop`;
   display loop always locked on a VBL. Hatari in 68060 mode: checks the execution, not the
   speed. Fast RAM: data in Mxalloc mode 3; never a screen in fast RAM for the
   Videl (`fast_to_st`). Option of drawing buffers in fast RAM: to measure on a real card.
@@ -345,6 +346,8 @@ The base (`falcon.i`) already handles them; points to respect in the game's code
   several files of the same name are all hidden. Anything that writes files (an installer) is also tested on a real FAT16
   image (`modules/byod/scripts/install_fat.sh`: EmuTOS on IDE, `--ide-master d.cdr --gemdos-drive skip`). Its reads are
   also free: a real Falcon on a memory card took ~4 times longer than Hatari for Beast's installation.
+  The GEMDOS drive also keeps every register across `trap #1`; a real TOS may change d0-d2/a0-a2 (EmuTOS does): a value used after
+  a GEMDOS call lives in d3-d7/a3-a6. Wing Commander II: twice a change passed on the GEMDOS drive and failed on the FAT image.
 
 - A breakpoint without `:trace` stops in Hatari's debugger: a run without a window (`--parse`) waits
   for ever. Every breakpoint of a script: `:trace` (and `:file` for its commands).

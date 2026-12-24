@@ -16,6 +16,21 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- `modules/byod`, `FRAMEWORK.md` : GEMDOS may change d0-d2/a0-a2 (EmuTOS does, Hatari's GEMDOS drive never : only the FAT
+  image shows it) ; installers on FAT : the directory read once, files kept open, a container's table then one block, work
+  gathered by source file, writes buffered, phases timed on the FAT image (Wing Commander II : 376 s -> 113 s) ;
+- skeleton: `screen_settle` after the mode change (Falcon): the screen cleared again, the cache pushed, its
+  address given again by `Setscreen(-1, screen, -1, -1)` and written into the Videl at the start of a VBL. The
+  cache push alone (below) did not fix the garbage of a real CT60 (TOS 4.04 of 2019): a 240-line screen still
+  showed old memory on its lines 200-239 until the first picture; `screen_settle` did (Viewpoint 0.9.7,
+  4362fed, confirmed on the CT60). Measured there: that TOS ignores the addresses of `VsetScreen(log, phys,
+  3, mode)` and shows its own screen (top of ST-RAM), cleared on 200 lines only. Not reproduced under Hatari.
+- skeleton: `alloc_margin` and `clear_margins` push the data cache (`flush_caches`) after clearing the screen
+  and its VGA margins. On a 68040/68060 with ST-RAM in copyback, the last ~8 KB of zeros stayed in the data cache
+  and the Videl showed the old memory at the bottom of the screen until the game drew over it (real CT60,
+  Viewpoint 0.9.5, 2026-12-19; fixed there in d6348fb). Hatari does not emulate the 68060 data cache: checked
+  only that a created project still starts (68060, fast RAM). Palette safety rules 5 and 11 and FRAMEWORK.md
+  (CT60) say so.
 - skeleton: target machine check at startup (`src/machcheck.i`, included by `falcon.i` just after Mshrink and
   `Super(0)`): on another machine (ST, STE, Mega STE, a TT if not a target, clones), back to user mode, a TOS text
   ("<game> needs an Atari Falcon030.", "Machine found: an Atari STE.", "Press a key to return to the desktop."),

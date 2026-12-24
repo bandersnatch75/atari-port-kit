@@ -83,6 +83,22 @@ The first real run took 21 min and failed; after these changes, ~10 min (Hatari:
   `--ide-master d.cdr --gemdos-drive skip`, the program in `AUTO\`). TOS 4.04 cannot boot such an image without an
   Atari hard disk driver.
 - Check the return of every `Fopen`, `Fread`, `Fwrite`, `Frename` (Beast's first version did not, and lost the files).
+- **GEMDOS may change d0-d2/a0-a2** (the TOS's convention ; EmuTOS does it, Hatari's GEMDOS drive never): a name, a length
+  or a table pointer used after a `trap #1` goes in d3-d7/a3-a6. Only the FAT image shows it (Wing Commander II: a0, the
+  file's name, changed by an `Fclose` -> the next `Fopen` failed ; another time, a wrong FLIGHT.DAT).
+- **On FAT, few big calls, not many small ones** (Wing Commander II's installer, 332 files in GAMEDAT\, EmuTOS on IDE,
+  16 MHz : 376 s -> 113 s, the same files) :
+  - each name looked up (`Fopen`, `Fsfirst`, a failed one too) reads the directory again: read it once (`Fsfirst`/`Fsnext`,
+    names and sizes in a table) and answer "is it there, how large" from it ; keep the files read often open (a few
+    handles, the oldest closed) instead of `Fopen`/`Fclose` around each read ;
+  - every byte read costs about as much as a memory copy (EmuTOS's IDE by the CPU): when one block of a container is
+    needed, read its table then that block (`Fseek`), not the whole file ; a length can often come from the table alone ;
+  - but thousands of small reads (a few bytes to a few KB each) were slower than reading the file whole: gather the work
+    by source file (several outputs built together, each source read once) ;
+  - writes: gather them in a buffer (64 KB ; written before each `Fseek` and at the close) ;
+  - print each phase's time (the 200 Hz clock) in the test program and measure on the FAT image: the GEMDOS drive's
+    times say nothing (there, Wing Commander II's installation took 37 s against 145 s on FAT) ;
+  - a memory cache of whole files did not help (its copies cost as much as the reads).
 - Memory: aim at the smallest target from the start (Beast: the converter peaks at 2.9 MB, a 4 MB Falcon has 3.4 MB
   free: disks read on demand, one place for the states, the bytecode in compressed chunks).
 - A downloaded copy is untrusted data: extract each archive into its own new folder, run the Python that reads it

@@ -67,10 +67,13 @@ the read; QUIT TO TITLE's freeze-looking screen.
 
 Mxalloc does not zero the memory it returns. A mode change (VsetScreen with a mode
 parameter) clears with the **desktop** colour, not black. After any allocation or mode
-change, explicitly clear the screen to black before giving it a palette.
+change, explicitly clear the screen to black before giving it a palette. On a 68040/68060
+(CT60, ST-RAM in copyback), push the data cache after the clear (`flush_caches`): otherwise
+the last ~8 KB of zeros stay in the cache and the Videl shows the old memory.
 
 **Bug it prevents:** garbage from uninitialised memory shown in the new palette; the
-desktop colour visible for one frame.
+desktop colour visible for one frame; on a real CT60, garbage under the picture at startup
+until the game draws over it (Viewpoint 0.9.5, clear without a cache push).
 
 ### Rule 6 — VsetScreen must not load a mode (use VsetMode)
 
@@ -148,7 +151,8 @@ Videl in colour 0 and may contain desktop remnants or garbage after a mode chang
 them explicitly after every mode change and whenever the border colour changes.
 
 **How:** `clear_margins` / `fill_margins` fills the bands with the current border pixel;
-called after VsetMode and after any border colour change.
+called after VsetMode and after any border colour change, followed by `flush_caches` (68040 /
+68060: the zeros must reach memory, not stay in the data cache).
 
 **Bug it prevents:** Velocity's VGA dashes, Dangerous Racing's beige frame and dotted
 lines.
@@ -185,7 +189,7 @@ Run through this checklist every time you write code that:
 | 2 | Does the VBL handler use fast movem (not move.l/dbra, not VsetRGB)? | 2 |
 | 3 | Is the handler hooked at $70, chained before the TOS? | 3 |
 | 4 | Is the palette black before any file read or mode change? | 4 |
-| 5 | Is the screen cleared to black before the palette arrives? | 5 |
+| 5 | Is the screen cleared to black before the palette arrives (cache pushed on a 68040/060)? | 5 |
 | 6 | Does VsetScreen avoid the mode parameter (uses VsetMode separately)? | 6 |
 | 7 | After VsetMode, is the palette held black for 3-4 VBLs? | 6, 7 |
 | 8 | Is show_screen rewriting the address every frame? | 6 |
@@ -193,7 +197,7 @@ Run through this checklist every time you write code that:
 | 10 | Are palette registers written as long words only? | 9 |
 | 11 | In true colour, is $ff9800 colour 0 set for the border? | 10 |
 | 12 | Before switching TC -> 8-bit, are all 256 regs blacked? | 10 |
-| 13 | After a mode change, are VGA margins cleared? | 11 |
+| 13 | After a mode change, are VGA margins cleared (cache pushed on a 68040/060)? | 11 |
 | 14 | Is desk_pal saved before any video change and restored last? | 12 |
 
 ## Verification procedure
@@ -259,6 +263,14 @@ Screenshots and captures are **not reliable** for one-frame palette defects (Hat
 ### VGA margins
 - Velocity: 7939de3, db948b8
 - Dangerous Racing: 58edc43
+
+### Screen cleared but left in the data cache (68040/68060)
+- Viewpoint: d6348fb (alloc_margin and clear_margins without `flush_caches`; garbage under
+  the picture on a real CT60). Not enough on its own: 4362fed (`screen_settle` after the mode
+  change: clear again, push the cache, the address by Setscreen and into the Videl) fixed it.
+  Measured on the CT60 (VIDDIAG.TXT): the CT60's TOS 4.04 (2019) ignores the addresses given to
+  `VsetScreen(log, phys, 3, mode)` and shows its own screen (top of ST-RAM, $DE8500), cleared on
+  200 lines only. The cause is the TOS, not the cache: give the address again after a mode change.
 
 ### TOS palette rewrite (TOS 4.04)
 - Wing Commander: 45c792d, 4a5b06e (both $ff9800 and $ff8240 needed)

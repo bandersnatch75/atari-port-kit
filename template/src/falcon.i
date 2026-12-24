@@ -134,18 +134,14 @@ start:
 	beq	quit_super
 	bra.s	.main
 
-.vset:	; VsetScreen(log, phys, 3, mode)
-	move.w	videl_mode,-(sp)
-	move.w	#3,-(sp)
+.vset:	; the address alone, then the mode, on a black palette (video_switch: VsetScreen with a mode
+	; loads the TOS's palette, white for ~35 VBLs under EmuTOS with measure_vbl after it)
 	sub.l	vga_margin,d0
-	move.l	d0,-(sp)
-	move.l	d0,-(sp)
-	move.w	#5,-(sp)
-	trap	#14
-	lea	14(sp),sp
+	move.l	d0,a0
 	move.w	videl_mode,d0
-	bsr	set_pal_mode
+	bsr	video_switch
 	bsr	clear_margins
+	bsr	screen_settle
 	bsr	measure_vbl
 
 	; save the VBL vector and the sound matrix for cleanup at exit
@@ -246,6 +242,9 @@ alloc_margin:
 .e:	clr.l	(a0)+
 	subq.l	#1,d1
 	bne.s	.e
+	bsr	flush_caches		; (68040 / 68060, ST-RAM in copyback: the last 8 KB of zeros would stay
+					;  in the data cache, the old memory shown below the picture; real CT60,
+					;  Viewpoint 0.9.5, 2026-12-19: garbage under the screen until drawn over)
 	add.l	(sp),d0
 .f:	movem.l	(sp)+,d1/a0
 	tst.l	d0
@@ -580,6 +579,70 @@ flush_caches:
 .f:	move.l	(sp)+,d0
 	rts
 
+; a0 = address shown (margin included), d0.w = mode: the mode changes on a black screen (Dangerous
+; Racing's, after Beast 030). With a mode, VsetScreen writes the TOS's palette at once, and its VBL
+; routine loads it again later (white for 2 or 3 frames under EmuTOS): the address alone, the mode
+; through VsetMode, and for a few VBLs the palette made black after each VBL of the TOS (video_vbl).
+VIDEO_VBLS	equ	4
+video_switch:
+	movem.l	d0-d2/a0-a2,-(sp)
+	move.w	d0,-(sp)
+	bsr	pal_black256
+	move.l	$70.w,video_old
+	move.l	#video_vbl,$70.w
+	move.w	#-1,-(sp)		; VsetScreen(a, a, -1, -1)
+	move.w	#-1,-(sp)
+	move.l	a0,-(sp)
+	move.l	a0,-(sp)
+	move.w	#5,-(sp)
+	trap	#14
+	lea	14(sp),sp
+	move.w	(sp)+,d0
+	bsr	set_pal_mode
+	pea	video_black		; VsetRGB(0, 256, black): replaces what VsetScreen has queued
+	move.w	#256,-(sp)
+	clr.w	-(sp)
+	move.w	#93,-(sp)
+	trap	#14
+	lea	10(sp),sp
+	move.l	$462.w,d0
+	addq.l	#VIDEO_VBLS,d0
+.w:	cmp.l	$462.w,d0
+	bhi.s	.w
+	move.l	video_old,$70.w
+	bsr	pal_black256
+	movem.l	(sp)+,d0-d2/a0-a2
+	rts
+
+; The TOS's VBL first, as an interrupt, then black
+video_vbl:
+	clr.w	-(sp)			; (frame of format 0, for its rte)
+	pea	.back(pc)
+	move.w	sr,-(sp)
+	move.l	video_old,-(sp)
+	rts
+.back:	bsr	pal_black256
+	rte
+
+; 256 colours black in palette_addr, fast movem.
+pal_black256:
+	movem.l	d0-d7/a0-a2,-(sp)
+	moveq	#0,d0
+	moveq	#0,d1
+	moveq	#0,d2
+	moveq	#0,d3
+	moveq	#0,d5
+	moveq	#0,d6
+	moveq	#0,d7
+	sub.l	a2,a2
+	move.l	palette_addr,a1
+	moveq	#256/8-1,d4
+.b:	movem.l	d0-d3/d5-d7/a2,(a1)
+	lea	32(a1),a1
+	dbra	d4,.b
+	movem.l	(sp)+,d0-d7/a0-a2
+	rts
+
 ; d0.w = mode already set by VsetScreen(.., 3, mode) -> VsetMode(mode) (Falcon). The original
 ; TOS 4.04 keeps the desktop's PAL bit in VsetScreen (NTSC desktop: mode read back as $0003 after
 ; VsetScreen($23), 60 Hz); VsetMode honours it (VBLTEST of beast-falcon, 2026-10-23: 50 Hz).
@@ -589,6 +652,50 @@ set_pal_mode:
 	move.w	#88,-(sp)
 	trap	#14
 	addq.l	#4,sp
+	rts
+
+; After the mode change: the whole screen cleared again, the cache pushed, and its address given
+; again by Setscreen and written into the Videl at the start of a VBL. Real CT60 (TOS 4.04 of 2019),
+; Viewpoint 0.9.5 and 0.9.6: a 240-line screen showed old memory on its lines 200-239 from the mode
+; change to the first picture shown; fixed by this (0.9.7, confirmed on the CT60). Not seen under
+; Hatari (EmuTOS or TOS 4.04, even with the ST-RAM filled with a pattern first). Falcon only.
+screen_settle:
+	movem.l	d0-d2/a0-a2,-(sp)
+	move.l	screen,a0
+	move.l	#SCR_SIZE/16,d1
+	moveq	#0,d0
+.c:	move.l	d0,(a0)+
+	move.l	d0,(a0)+
+	move.l	d0,(a0)+
+	move.l	d0,(a0)+
+	subq.l	#1,d1
+	bne.s	.c
+	bsr	flush_caches
+	move.l	screen,d0
+	sub.l	vga_margin,d0
+	move.l	d0,-(sp)
+	move.w	#-1,-(sp)		; Setscreen(-1, screen, -1, -1)
+	move.w	#-1,-(sp)
+	move.l	d0,-(sp)
+	move.l	#-1,-(sp)
+	move.w	#5,-(sp)
+	trap	#14
+	lea	14(sp),sp
+	move.w	#37,-(sp)		; Vsync: then the Videl's base, at the start of the blank
+	trap	#14
+	addq.l	#2,sp
+	move.l	(sp)+,d0
+	move.l	d0,d1
+	swap	d1
+	move.b	d1,$ffff8201.w		; (high, middle, then low: else the low byte is reset)
+	move.l	d0,d1
+	lsr.w	#8,d1
+	move.b	d1,$ffff8203.w
+	move.b	d0,$ffff820d.w
+	move.w	#37,-(sp)		; Vsync
+	trap	#14
+	addq.l	#2,sp
+	movem.l	(sp)+,d0-d2/a0-a2
 	rts
 
 ; VGA: the mode change clears the whole shown screen (margins included) with the desktop's
@@ -607,6 +714,7 @@ clear_margins:
 	move.l	d0,(a1)+
 	subq.l	#1,d1
 	bne.s	.c
+	bsr	flush_caches		; (68040 / 68060: the zeros in memory, not in the cache)
 .f:	movem.l	(sp)+,d0-d1/a0-a1
 	rts
 
@@ -866,6 +974,8 @@ screen:		ds.l	1
 old_ssp:	ds.l	1
 old_conterm:	ds.w	1		; (a byte) the TOS's conterm ($484) at the start
 exit_msg:	ds.l	1
+video_old:	ds.l	1		; (video_switch) the VBL vector during the switch
+video_black:	ds.l	256		; (video_switch) black for VsetRGB
 exit_wait:	ds.w	1		; 1: wait for a key after the exit message
 vsync_tick:	ds.l	1		; (vsync in VGA) clock50 at the previous return
 vga_margin:	ds.l	1		; bytes shown before the screen (VGA: centred picture), else 0
