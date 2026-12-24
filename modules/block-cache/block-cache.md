@@ -1,5 +1,7 @@
 # A cache of blocks: all of a game's data on a machine that cannot hold it (Wing Commander, 2026-11)
 
+Tied to: Wing Commander's handles, images and files (`cache.i`, `load.i` are extracts of the game); checked under Hatari only.
+
 Wing Commander's prepared images: 7.9 MB in 626 blocks, read through handles (the game keeps far pointers, resolved at each use).
 On 4 MB: about 1.4 MB for them. One program, chosen at the start from the free memory; 14 MB: nothing changes.
 

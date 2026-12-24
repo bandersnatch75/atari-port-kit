@@ -7,7 +7,10 @@ description: Method and skeleton to port a game (Amiga, ST, arcade...) to the At
 
 The kit is in `~/Projets/atari-port-kit` (git repository). **Read `FRAMEWORK.md`** before
 proposing an organisation, an engine or an optimisation: it holds the principles, the
-phases, the measured figures and the traps already met (Shadow of the Beast, Velocity).
+phases, the measured figures and the traps already met, each with its source (the stories
+behind them: `history.md`). The kit has four places: `template/` (the tested skeleton),
+`modules/` (a port's code still tied to it), `house/` (how our games are presented: logo,
+screens, files, release, videos: `house/README.md`), `FRAMEWORK.md` (+ `framework/`).
 
 ## New port
 1. Ask (if missing from the request): title, original machine, folder, program name
@@ -28,7 +31,7 @@ phases, the measured figures and the traps already met (Shadow of the Beast, Vel
 - **Palette safety**: every time you write code that touches palette registers ($ff9800, $ff8240,
   palette_addr, pal_buf), changes video mode (VsetScreen, VsetMode), switches the screen address,
   draws into the visible screen, or transitions between game states: read and apply the 12 rules
-  in `modules/palette-safety/palette-safety.md`. Run through its checklist before saying the code
+  in `framework/palette-safety.md`. Run through its checklist before saying the code
   is done. Verify by registers in Hatari's debugger, not by screenshots.
 - Check every visual change by capture (`scripts/shot.sh`, `series.sh`, `freeze.sh` +
   `tools-py/compare_png.py`), with targeted captures; profile before optimising
@@ -52,15 +55,21 @@ optionally the same chain in Python for a PC / Mac. Reference projects: `~/Proje
 `~/Projets/wingcommander-falcon` (GOG copy).
 
 ## YouTube videos of a game
-**Read `modules/youtube-video/youtube-video.md` first**: the owner's preferences (three films: Mac / PC 1440p60, Falcon
+**Read `house/youtube-video/youtube-video.md` first**: the owner's preferences (three films: Mac / PC 1440p60, Falcon
 32 MHz + fast RAM, Falcon 16 MHz; races and a few menus; the game's AI drives; title card and thumbnails with the
 title-screen logo; texts with chapters), the tools (Hatari scripted, the PC game recording itself) and the traps (check
 that the player's car moves before recording everything). Reference projects: `~/Projets/dangerous-video`,
 `~/Projets/velocity-video`.
 
+## Presentation and release
+Logo (original games only), order of the screens, `DATA\` layout, README.TXT, versions,
+GitHub: `house/README.md` (shared with the Amiga kit). Technical checks before a release
+(4 configurations, refused machines, fresh worktree, audit): `FRAMEWORK.md` section 10.
+
 ## Evolving the kit
 When a piece of work produces something reusable (base code, script, tool, trap,
 measured figure): propose it for the kit. Code: generalise it in `template/`, test it in a
 project created by `new-port.sh` (Falcon RGB, `MONITOR=vga`, `MACHINE=tt`), note it in
-`CHANGELOG.md`. Knowledge: a line in `FRAMEWORK.md`. The `modules/` (code of a port tied
-to its context: Beast, Wing Commander) move into `template/` when a second port uses them.
+`CHANGELOG.md`. Knowledge: the rule in `FRAMEWORK.md` with its source in parentheses, the
+story in `history.md`. Presentation: `house/`. The `modules/` (code of a port tied to its
+context, each document saying to what) move into `template/` when a second port uses them.

@@ -1,5 +1,7 @@
 # Bring your own data (BYOD): the player brings the game, the port converts it
 
+Tied to: Beast's bytecode operations, states and tables of the original's addresses (`convert.i`, the 68030 converter, stays in `~/Projets/beast-falcon`). Generic already in the skeleton: `tools-py/audit_release.py`.
+
 Status: proven in three ports, on real hardware for two of them.
 - **Wing Commander** (`~/Projets/wingcommander-falcon`, `docs/diffusion.md`, `docs/decisions.md` 2026-10-31): the player's
   GOG copy (PC files), a 68030 converter run at the first start, ~10 s under Hatari; recognition by size + CRC32 of every

@@ -1,5 +1,7 @@
 # Floppy version (STE 1 MB, 3 floppies of 800 KB) - 2026-10-17
 
+Tied to: Beast STE 1 MB (`~/Projets/beast-ste-1m`, 0.5): the distribution of its files (`DISQUES`), its AGT loading screen (`disque_attendre.inl`), its lzm unpacker (`compacte_prg.py`). Generic: `disque.s` (68000).
+
 The owner's decision (2026-10-17): the Falcon and the STE 4 MB stay hard disk versions (UltraSatan...,
 room for the drivers); the STE 1 MB version becomes the floppy version, in its own repository
 (`~/Projets/beast-ste-1m`, separate from `~/Projets/beast-ste`, remote `ste4`). The game also works from a hard disk

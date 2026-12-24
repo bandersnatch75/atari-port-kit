@@ -1,5 +1,7 @@
 # Sound: the original player + Paula imitated on the DSP (2026-10-08)
 
+Tied to: Beast Falcon (`~/Projets/beast-falcon`, 0.3): `son_patcher`'s table is specific to David Whittaker's player, the sound banks come from Beast's `make_assets.py son`. Generic: `son.a56` (Paula imitated on the DSP), `son_tt.i`.
+
 ## Choice
 Beast's music is not a MOD: each piece of music is a file that holds **David Whittaker's
 player** (68000 code), the sequences and the samples, loaded at `$500`. The

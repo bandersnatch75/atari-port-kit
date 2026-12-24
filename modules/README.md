@@ -1,23 +1,25 @@
 # Modules: code proven in a port, to adapt
 
-Copied as they are from `~/Projets/beast-falcon` (v0.3), and for `floppies/` from
-`~/Projets/beast-ste-1m` (v0.5). They work in Beast, but depend on its code (names,
-constants, packages). For a new port: copy what is useful, adapt it, then bring the
-generalised version up into `template/` (see FRAMEWORK.md, section 13).
+Each module is copied as it is from a port: it works there, but keeps the port's names (labels,
+file names: `son.i`, `paquets.i`, `disque.s`...), constants and context. For a new port: copy what
+is useful, adapt it; when a second port uses a module, generalise it and move it into
+`template/` (`FRAMEWORK.md` section 13). Do not change a module's code without a port that uses
+it. Names of the 0.2 skeleton (`horloge50`, `vider_caches`...): `migrate/0.3-english.txt`.
 
-Since 0.4 their comments and documents are in English; the code keeps Beast's names (labels,
-file names: `son.i`, `paquets.i`, `disque.s`...) until a port generalises it: they are the names
-its programs use. Names of the 0.2 skeleton (`horloge50`, `vider_caches`...): their English
-names in `migrate/0.3-english.txt`.
+| module | what | from (project, version) | tied to |
+|---|---|---|---|
+| `byod/` | the player brings the game, the port converts it (installer, recipe + engine, audit) | Beast 030 (2026-11), Wing Commander, Beast STE | Beast's bytecode operations, states, original's addresses |
+| `paula-sound/` | the original Amiga music player run on the 68030, Paula imitated on the DSP (Falcon) or by the 68030 (TT) | Beast Falcon 0.3 | David Whittaker's player (patch table), Beast's sound banks |
+| `opl2-dsp/` | an AdLib (OPL2) synthesised by the DSP (LGPL) | Wing Commander (2026-11), Hatari only | the game's AdLib driver is not here |
+| `packages/` | one .DAT per level, read in chunks during the loading screen; shifted versions recomputed; 4 MB version | Beast Falcon 0.3 | Beast's packages, buffer places, CIEL4.DAT |
+| `block-cache/` | data larger than memory, blocks read on demand | Wing Commander (2026-11), Hatari only | the game's handles, images, files |
+| `palette-vbl/` | palette written at the VBL by fast movem (staging buffer + $70 hook) | LIFT (2026-11), also Velocity, Dangerous Racing, Beast Enhanced | LIFT's reference code; depends only on `falcon.i` |
+| `amiga-analysis/` | analysing an Amiga game: recursive disassembly, copper list, FS-UAE states, screen rebuilt | Beast Falcon 0.3 | Beast's paths and addresses |
+| `floppies/` | a game on several floppies: .ST images, self-unpacking PRG, forced media change | Beast STE 1 MB 0.5 | Beast's floppy distribution, AGT display, lzm |
+| `hardware-tests/` | Beast's hardware test, raster and optimisation documents, as models of tone and precision | Beast Falcon 0.3 | examples only |
 
-`opl2-dsp/` and `block-cache/` come from `~/Projets/wingcommander-falcon` (2026-11), **checked under Hatari only**:
-see the status at the head of their documents.
-
-## machine-check/: a message and the desktop on a machine that is not a target (2026-12-06)
-- `machine-check.md`: why (vasm's `bsr.l` = address error on a 68000), the settings, the rules, the tests.
-  **The code is in the skeleton**: `template/src/machcheck.i` (included by `falcon.i`), `template/scripts/machine-test.sh`,
-  `template/tools-py/check68000.py`; put into every Falcon / TT port (Dangerous Racing, Velocity, LIFT, Viewpoint, Tempest,
-  Beast 030 and Enhanced, Wing Commander, Alien Breed, Synthetic Warriors; openworld by its own session).
+Moved out of `modules/` in 0.5: `palette-safety` and `machine-check` (rules: `framework/`),
+`youtube-video` (presentation: `house/`).
 
 ## byod/: the player brings the game, the port converts it (Beast 030, 2026-11-08)
 - `byod.md`: the method (from Wing Commander, Beast 030 and Beast STE), measures on a real Falcon, traps.
@@ -29,14 +31,6 @@ see the status at the head of their documents.
   FAT16 image), `install_pc_test.sh`.
 **Tied to Beast**: the operations of the bytecode, the states, the tables of the original's addresses; `convert.i` (the
 68030 converter, 4 000 lines) stays in `~/Projets/beast-falcon`. Generic already in the skeleton: `tools-py/audit_release.py`.
-
-## youtube-video/: the YouTube films of a game (Velocity, Dangerous Racing, 2026-11)
-- `youtube-video.md`: **the owner's preferences** (three films, content, title / end cards and thumbnails with the
-  title-screen logo, texts and chapters), the method, the traps.
-- `tools/`: Dangerous Racing's (`~/Projets/dangerous-video`): Hatari recording by scripts (`build.sh`, `gen.py`,
-  `all.sh`, `rec.py`, `avi.py`), 4K clips (`mkf.py`), editing (`edit.py`), `cards.py`, `thumbs.py`; `mac/`: the PC
-  game recording itself (`record-pc.diff`, `record-raylib.diff` for raylib 5.5, `gen.py`, `run.sh`).
-**Tied to Dangerous Racing**: symbols, keys, circuits, racers, paths, the patch's code.
 
 ## opl2-dsp/: an AdLib (OPL2) synthesised by the DSP
 - `opl2.md`: the method, measures, DSP56001 traps. `opl.a56`: 9 FM channels at 24 585 Hz, envelopes every 16 samples.

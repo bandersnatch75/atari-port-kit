@@ -1,5 +1,7 @@
 # An OPL2 (AdLib) on the Falcon's DSP (Wing Commander, 2026-11)
 
+Tied to: nothing of a game in `opl.a56` / `opl2.py`; `opl_host.i` is an extract of Wing Commander's 68030 side, and each game's AdLib driver must be ported. Checked under Hatari only.
+
 For a PC game with AdLib music: keep the game's driver and its data, port the driver to the 68030 (it is light: it
 only writes registers), and synthesise the chip on the DSP. The writes go through the host port, at the driver's
 tick; the DSP plays to the DAC. No conversion of the music, no sampled files.

@@ -1,5 +1,7 @@
 # Palette VBL: safe palette writes on a real Falcon (2026-11)
 
+Tied to: LIFT's reference code (names `pal_set`, `pal_black`, `pal_vbl_on/off`); the routines depend only on `falcon.i` (`palette_addr`, `machine_tt`, `pal_shadow`). The rules are in `framework/palette-safety.md`.
+
 From LIFT (`~/Projets/fractal-falcon`, v0.9.4), and confirmed in Velocity, Dangerous Racing
 and Beast Enhanced. The pattern is the same in all four; the reference code below is LIFT's
 (the simplest: one include, one staging buffer, one hook).

@@ -90,10 +90,10 @@ TT low (`tt_show`), palette through `palette_addr` (never `$ff9800` directly).
 and never call VsetRGB (XBIOS 93): at 16 MHz the TOS's own copy takes ~480 us, long enough for
 the beam to reach the visible area. Use a staging buffer (`pal_buf`) and a $70 hook (`pal_vbl70`)
 with fast `movem` (~212 us); the game calls `pal_set` / `pal_black` and the hook applies it at
-the start of the next VBL, before the TOS handler. See `modules/palette-vbl/palette-vbl.md` for
+the start of the next VBL, before the TOS handler. See `{{KIT}}/modules/palette-vbl/palette-vbl.md` for
 the reference code, the API and the traps. The TT is not affected (`tt_vbl`).
 **Each change of video mode, screen or palette**: apply the 12 palette safety rules
-(`modules/palette-safety/palette-safety.md`): palette black before anything slow or visible, screen cleared
+(`{{KIT}}/framework/palette-safety.md`): palette black before anything slow or visible, screen cleared
 before palette arrives, VsetScreen without the mode (VsetMode separately), hold black 3-4 VBLs after VsetMode,
 palette + screen switch atomically in the same VBL, long-word writes only, true-colour border set, VGA margins
 cleared, desktop palette from falcon.i. Verify by registers at each VBL around the change in Hatari's debugger

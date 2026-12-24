@@ -1,5 +1,7 @@
 # Tests on real hardware
 
+Tied to: Beast Falcon (`~/Projets/beast-falcon`, 0.3): an example of a complete hardware test document, a model of tone and precision. The generic version is `template/docs/hardware-tests.md`.
+
 The whole port is developed and checked under Hatari (Falcon 16 MHz, EmuTOS 1.4). This list
 gathers what Hatari cannot guarantee, to check on real machines. It grows
 as the work goes: each feature that depends on the hardware adds its tests here.

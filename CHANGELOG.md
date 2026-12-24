@@ -16,6 +16,18 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- kit sorted into four places, as `~/Projets/amiga-port-kit` was built: `template/` (unchanged code),
+  `modules/` (each module's document now says what it is tied to; `README.md` a table with its source;
+  new `packages.md`, `amiga-analysis.md`), `house/` (new: `README.md` in step with the Amiga kit's,
+  `branding/` <- `branding/`, `youtube-video/` <- `modules/youtube-video/`), `FRAMEWORK.md` (rules only,
+  sources in parentheses, the same section numbers 0-17; 536 -> 430 lines). New `framework/`
+  (`palette-safety.md`, `machine-check.md`, moved from `modules/`: rules, not a port's code) and
+  `history.md` (the stories and figures taken out of the rules, by section). Added to `FRAMEWORK.md` from
+  the owner's standing rules: `--addr24 off` with fast RAM, kill only one's own Hatari, Videl address
+  and palette at the start of `$70`, screenshots at 32 MHz + fast RAM can be stale, rasters possible in
+  RGB on a real Falcon, real machine only for releases. Template: `CLAUDE.md` points to the palette
+  documents through `{{KIT}}`. Skill, `CLAUDE.md`, `README.md` updated. Checked: a project created by
+  `new-port.sh` builds the same programs to the bit as before, DEMO captures identical (RGB, VGA, TT).
 - `modules/byod`, `FRAMEWORK.md` : GEMDOS may change d0-d2/a0-a2 (EmuTOS does, Hatari's GEMDOS drive never : only the FAT
   image shows it) ; installers on FAT : the directory read once, files kept open, a container's table then one block, work
   gathered by source file, writes buffered, phases timed on the FAT image (Wing Commander II : 376 s -> 113 s) ;

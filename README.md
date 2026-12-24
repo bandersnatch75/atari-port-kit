@@ -8,12 +8,14 @@ floppies).
 
 | | content |
 |---|---|
-| `FRAMEWORK.md` | **the method**: principles, phases, measured figures, traps, working with Claude |
+| `FRAMEWORK.md` | **the method**: rules only (principles, phases, measured figures, traps), each with its source |
+| `framework/` | long rule sets of the method: `palette-safety.md` (12 rules), `machine-check.md` |
+| `history.md` | the stories and figures behind the rules, by section of `FRAMEWORK.md` |
 | `new-port.sh` | creates a project from the template |
 | `template/` | the skeleton of a project: tested 68030 base, Hatari scripts, tools, template docs |
-| `modules/` | code proven in Beast but still tied to it: to adapt (see their README) |
+| `modules/` | code proven in a port but still tied to it: to adapt (see their README) |
+| `house/` | how our games are presented: Bandersnatch Games branding, screen order, files, release, YouTube videos |
 | `skill/atari-port/` | Claude Code skill (installed in `~/.claude/skills/atari-port`) |
-| `branding/` | the logos of Bandersnatch Games, the fictional publisher of our original games (see its README) |
 | `migrate/` | renaming a project created before 0.3 (French names) to the English skeleton |
 | `CHANGELOG.md` | history of the kit |
 
