@@ -24,8 +24,9 @@ for l in open(log):
     if m: cur = m.group(1); continue
     m = re.search(r'\((\d+), (\d+), (\d+), (\d+)\)\s*$', l)   # (instructions, cycles, ...)
     if m and re.match(r'^[0-9a-f]{8} ', l):
-        tot[cur] += int(m.group(2)); all_ += int(m.group(2))
-        calls.setdefault(cur, int(m.group(1)))           # (its first instruction: the calls)
+        k = cur if int(l[:8], 16) < 0xe00000 else '(TOS: VBL wait, interrupts)'   # (the ROM, not the last symbol)
+        tot[k] += int(m.group(2)); all_ += int(m.group(2))
+        calls.setdefault(k, int(m.group(1)))             # (its first instruction: the calls)
 frames = calls.get(frame_sym, 0)
 if not frames:
     sys.exit(f"no frame counted ({frame_sym} not run, or no symbols: build with scripts/variant.sh)")

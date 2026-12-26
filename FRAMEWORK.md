@@ -157,7 +157,9 @@ alternatives in `docs/decisions.md` (and `CLAUDE.md`).
 - **Profile per routine in game** (timed call macros, Timer A or the 200 Hz clock), per level, with
   a simulated joystick; one tick per frame for the work of a 50 fps frame. Without touching the
   code: Hatari's profiler, `scripts/variant.sh` then `scripts/profile.sh` (ms per frame per routine).
-  Compare the same game state: count the calls.
+  Compare the same game state: count the calls. The ROM's time (the TOS waiting for the VBL, the
+  interrupts) is its own line, not work of the program: before 2026-12-26 it went to the program's last
+  symbol (Wing Commander III: 8.8 ms "in render", idle time).
 - **Each step keeps the rendering identical**: `scripts/freeze.sh` before/after, `compare_png.py`
   (in RGB: the indexes may change); **targeted** captures on what the change touches, the full
   series only for a change that touches the whole rendering.

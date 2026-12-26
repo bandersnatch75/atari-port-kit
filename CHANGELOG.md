@@ -16,6 +16,9 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- `scripts/profile.sh` (from Wing Commander III, 2026-12-26): the ROM's cycles (EmuTOS waiting for the VBL
+  with `stop`, the interrupts: addresses from $e00000) were added to the program's last symbol (8.8 ms "in
+  render" there); they are now their own line, `(TOS: VBL wait, interrupts)`.
 - `techniques/` (the owner, 2026-12-24: techniques catalogued per machine, in each kit): one file per
   rendering technique, variants with figures, kept / abandoned and why, reference code, traps, sources.
   Machine-independent (linked from the Amiga kit): `3d-pipeline.md`, `visibility-order.md`,
