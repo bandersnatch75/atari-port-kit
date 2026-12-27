@@ -169,6 +169,13 @@ alternatives in `docs/decisions.md` (and `CLAUDE.md`).
   original's fixed rate), "Performance" (assumed differences), "Unlocked" (Quality at the real rate)
   with fast RAM.
 - A steady 25 fps is better than an irregular 25-50 (the owner).
+- **Align the hot tables on 16 bytes from the program's start**: vasm's TOS output puts text, data and bss end to
+  end, so a table in bss moves with the size of the code and the data. A payload grown by 362 bytes (2 mod 4)
+  dropped Wing Commander III's stock-Falcon build from 35.6 to 25.2 fps, the old code as well (2026-12-27): the
+  ships', bolts' and objects' tables read in longs had lost their alignment. `cnop 0,16` at the end of the text
+  section and of the data section, and before each hot table in bss (the template's `demo.s`); tables inside a
+  payload: padded to 16 in the converter. Check: a variant with 2 bytes more code, one with 2 bytes more data,
+  same rate (`scripts/fps.sh`). Compare frame rates between two builds only with this in place.
 - **Mirrored pictures made while drawing** when memory counts: a 256-byte table of reversed bytes,
   bytes read backwards and written forwards, only the colour variants drawn, the picture's edge by
   an OR of the mask's columns; keep the last one made (Beast STE 1 MB).

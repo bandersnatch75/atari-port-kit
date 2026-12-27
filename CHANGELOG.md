@@ -16,6 +16,9 @@
 - `FRAMEWORK.md`, modules and skill: stayed in French, names updated.
 
 ## Upcoming
+- alignment (from Wing Commander III, 2026-12-27): `template/src/demo.s` ends its text and data sections on 16
+  bytes (`cnop 0,16`), so the bss tables keep their alignment whatever the size of the code and data; rule and
+  check in `FRAMEWORK.md` section 7 (a 2-byte change of the payload had cost a third of the frames).
 - `scripts/profile.sh` (from Wing Commander III, 2026-12-26): the ROM's cycles (EmuTOS waiting for the VBL
   with `stop`, the interrupts: addresses from $e00000) were added to the program's last symbol (8.8 ms "in
   render" there); they are now their own line, `(TOS: VBL wait, interrupts)`.

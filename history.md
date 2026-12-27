@@ -66,6 +66,10 @@ Beast, not a rule: the 288x200 window, this engine, the 16 shifted versions, Dav
 - Beast's gains, in order: write the screen only once (OR in the registers), do not read the
   screen back, skip empty or opaque groups, copy only the dirtied groups, two planes per
   instruction (long words), loops in the instruction cache, empty tiles as a null pointer.
+- Wing Commander III (2026-12-27): adding two small tables to the payload (362 bytes) took FLY3D from 35.6 to
+  25.2 fps with no change to the drawing; the previous commit's code built with the new payload was just as slow.
+  A `cnop 0,16` in bss alone did not hold (data 2 bytes longer: 25.2 again): the sections are laid end to end,
+  so their sizes had to end on 16 bytes too. With both, 2 bytes more code or data keep 35.2-35.4 fps.
   Losing attempts: fine coverage tests (they cost more than they skip), a single pass too long for
   the cache. Log: `modules/hardware-tests/optimisation.md`.
 - Mirrored pictures made while drawing (Beast STE 1 MB, walking left in the forest): 2.96 ->

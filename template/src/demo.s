@@ -257,13 +257,14 @@ rectangle:
 	movem.l	(sp)+,d0-d7/a0-a2
 	rts
 
-	section	data
+	cnop	0,16		; text and data end on 16 bytes: the bss tables keep their alignment to the
+	section	data		; program's start whatever the code and data (FRAMEWORK.md section 7)
 name_demo:	dc.b	"DEMO.DAT",0
 msg_memory:	dc.b	"Not enough memory",13,10,0
 msg_file:	dc.b	"DEMO.DAT unreadable (make, then emu/hd/)",13,10,0
-	even
+	cnop	0,16
 
-	section	bss
+	section	bss		; (a hot table: "cnop 0,16" before its label)
 screen_front:	ds.l	1		; shown
 screen_back:	ds.l	1		; being drawn
 buffer:		ds.l	1		; data (DEMO.DAT decompressed)
